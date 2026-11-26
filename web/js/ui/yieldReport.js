@@ -1,5 +1,5 @@
 // Top-bar reports: click a national stat (population, a yield, unemployment) for a Civ-style dropdown with its
-// definition, what makes it up, and state / metro leaderboards.
+// definition, what makes it up, and county / town leaderboards.
 //
 // The first half is pure data (statDefs, buildReport): plain objects from nation.json, states.json, cities.json and
 // lenses.json, no DOM, so it is easy to check from the console (`window.__app.reports`). The second half renders.
@@ -74,7 +74,7 @@ export function statDefs(nation) {
     },
     ...yields,
     {
-      key: "unemployment", label: "Unemployment", name: "Unemployment rate", color: "#e8dcc0", iconId: "unemployment", emoji: "😐",
+      key: "unemployment", label: "Unemployment", name: "Unemployment rate (census 2022)", color: "#e8dcc0", iconId: "unemployment", emoji: "😐",
       unit: "rate", description: "Unemployed ÷ (employed + unemployed), census 2022.", source: nation?.vintage || "", value: n.unemployment ?? null,
     },
   ];
@@ -92,7 +92,7 @@ function areas(states, cities) {
     .map((o, i) => (o ? { kind: "state", ref: i, name: o.name || o.abbr || "?", sub: o.abbr || "", o } : null))
     .filter(Boolean);
   const metros = (Array.isArray(cities) ? cities : [])
-    .filter((c) => c && c.metro !== false)
+    .filter(Boolean)
     .map((c) => ({ kind: "city", ref: c.id, name: c.name, sub: (c.states || []).join("–"), o: c }));
   return { st, metros };
 }
@@ -122,7 +122,7 @@ function stateScope(n, st) {
   const outside = missing.length ? missing.join(" and ") : `${compact(n.population - sum)} residents`;
   const what = `${st.length - (hasDC ? 1 : 0)} counties on the map${hasDC ? " + DC" : ""}`;
   return {
-    label, inMap: `${hasDC ? "Map states & DC" : "Map states"}`,
+    label, inMap: `${hasDC ? "Map counties & DC" : "Map counties"}`,
     note: `Ranks the ${what}; ${outside} ${missing.length > 1 ? "are" : "is"} nationally total but not ranked.`,
   };
 }
@@ -176,6 +176,7 @@ function reportPopulation(rep, n, st, metros) {
   if (emp != null) rep.context.push(`${compact(n.employed)} employed, ${pct(emp)} of residents`);
 
   const g = (o) => o.growth;
+  const grew = (o) => (o.growth > 0 ? o.growth : null); // "Fastest growing" lists only places that grew
   const row = (x, prefix = "") => ({
     label: `${prefix}${x.r.name}`, sub: x.r.kind === "city" ? x.r.sub : "", value: x.v, text: signedPct(x.v), tone: x.v >= 0 ? "good" : "bad",
   });
@@ -184,19 +185,19 @@ function reportPopulation(rep, n, st, metros) {
   const extremes = (list, what) => {
     if (list.length < 2) return;
     const k = Math.min(3, Math.floor(list.length / 2));
-    const top = list.slice(0, k), bottom = list.slice(-k).reverse();
-    groups.push({ title: `Fastest-growing ${what}`, rows: top.map((x) => row(x)) });
-    groups.push({ title: bottom.every((x) => x.v < 0) ? `Shrinking ${what}` : `Slowest-growing ${what}`, rows: bottom.map((x) => row(x)) });
+    const top = list.filter((x) => x.v > 0).slice(0, k), bottom = list.filter((x) => x.v < 0).slice(-k).reverse();
+    if (top.length) groups.push({ title: `Fastest-growing ${what}`, rows: top.map((x) => row(x)) });
+    if (bottom.length) groups.push({ title: `Shrinking ${what}`, rows: bottom.map((x) => row(x)) });
   };
-  extremes(sorted(st, g), "states");
-  extremes(sorted(metros, g, METRO_MIN), `towns (${compact(METRO_MIN)}+)`);
+  extremes(sorted(st, g), "counties");
+  extremes(sorted(metros, g, METRO_MIN), `towns (${int(METRO_MIN)}+)`);
   if (groups.length) rep.breakdown = { title: yrs ? `Population change ${yrs[0]}–${yrs[1]}` : "Population change", note: rep.scope.note, groups };
 
   rep.boards.modes = [
     { id: "abs", label: "Largest", states: rank(st, (o) => o.population), metros: rank(metros, (o) => o.population) },
     {
-      id: "rel", label: "Fastest growing", hint: `Population change${since}; towns of ${compact(METRO_MIN)}+ people.`,
-      states: rank(st, g, { fmt: signedPct, exact: (v) => signedPct(v, 2) }), metros: rank(metros, g, { fmt: signedPct, exact: (v) => signedPct(v, 2), min: METRO_MIN }),
+      id: "rel", label: "Fastest growing", hint: `Population change${since}; towns of ${int(METRO_MIN)}+ people.`,
+      states: rank(st, grew, { fmt: signedPct, exact: (v) => signedPct(v, 2) }), metros: rank(metros, grew, { fmt: signedPct, exact: (v) => signedPct(v, 2), min: METRO_MIN }),
     },
   ];
 }
@@ -214,10 +215,10 @@ function reportUnemployment(rep, n, st, metros) {
   if (fin(n.unemployment)) groups.push({ rows: [{ label: "Hungary", value: n.unemployment, text: pct(n.unemployment), strong: true }] });
   const sRows = spread(ss), mRows = spread(sorted(metros, u, BIG_METRO_MIN));
   if (sRows.length) groups.push({ title: rep.scope.label, rows: sRows });
-  if (mRows.length) groups.push({ title: `Large towns (${compact(BIG_METRO_MIN)}+)`, rows: mRows });
+  if (mRows.length) groups.push({ title: `Large towns (${int(BIG_METRO_MIN)}+)`, rows: mRows });
   if (groups.length) rep.breakdown = { title: "Spread", note: rep.scope.note, groups };
 
-  const hint = `Towns of ${compact(BIG_METRO_MIN)}+ people.`;
+  const hint = `Towns of ${int(BIG_METRO_MIN)}+ people.`;
   const o = { fmt: pct, exact: (v) => pct(v, 2) };
   rep.boards.modes = [
     { id: "abs", label: "Highest", hint, states: rank(st, u, o), metros: rank(metros, u, { ...o, min: BIG_METRO_MIN }) },
@@ -240,7 +241,7 @@ function reportYield(rep, def, n, st, metros) {
   if (pp != null) rep.context.push(money1 ? `${fmt(pp)} per resident` : `${perFmt(pp)} residents`);
   rep.boards.modes = [
     { id: "abs", label: "Largest", states: rank(st, y, { fmt, exact }), metros: rank(metros, y, { fmt, exact }) },
-    { id: "rel", label: money1 ? "Per resident" : "Per 1,000 residents", hint: `Towns of ${compact(METRO_MIN)}+ people.`,
+    { id: "rel", label: money1 ? "Per resident" : "Per 1,000 residents", hint: `Towns of ${int(METRO_MIN)}+ people.`,
       states: rank(st, per, { fmt: perFmt, exact: null }), metros: rank(metros, per, { fmt: perFmt, exact: null, min: METRO_MIN }) },
   ];
 }
@@ -268,7 +269,7 @@ function reportGold(rep, nation, n, st, metros) {
   rep.boards.modes = [
     { id: "abs", label: "Largest GDP", states: rank(st, gdp, { fmt: money, exact: dollars }), metros: rank(metros, gdp, { fmt: money, exact: dollars }) },
     {
-      id: "rel", label: "Per person", hint: `${years}; towns of ${compact(METRO_MIN)}+ people.`,
+      id: "rel", label: "Per person", hint: `${years}; towns of ${int(METRO_MIN)}+ people.`,
       states: rank(st, perPerson, { fmt: money, exact: dollars }), metros: rank(metros, perPerson, { fmt: money, exact: dollars, min: METRO_MIN }),
     },
   ];
@@ -317,7 +318,7 @@ function reportJobs(rep, def, nation, n, st, metros) {
     { id: "abs", label: "Most workers", states: rank(st, y), metros: rank(metros, y) },
     {
       id: "rel", label: "Specialisation",
-      hint: `Share of the area's employed in ${def.label.toLowerCase()} jobs ÷ the national share (${pct(nShare)}); towns of ${compact(METRO_MIN)}+ people.`,
+      hint: `Share of the area's employed in ${def.label.toLowerCase()} jobs ÷ the national share (${pct(nShare)}); towns of ${int(METRO_MIN)}+ people.`,
       states: rank(st, lq, { fmt: fmtLq, exact: exactLq, subOf: shareSub }), metros: rank(metros, lq, { fmt: fmtLq, exact: exactLq, subOf: shareSub, min: METRO_MIN }),
     },
   ];
@@ -435,8 +436,8 @@ export function initYieldReports(opts) {
       ${modes.length ? `<section class="yr-sec"><h3>Leaderboards</h3>
         <div class="yr-controls">
           <div class="yr-tabs" role="tablist" aria-label="Areas">
-            <button role="tab" id="yr-tab-states" data-tab="states" aria-controls="yr-board" aria-selected="${tab === "states"}" tabindex="${tab === "states" ? 0 : -1}" ${hasStates ? "" : "disabled"}>States</button>
-            <button role="tab" id="yr-tab-metros" data-tab="metros" aria-controls="yr-board" aria-selected="${tab === "metros"}" tabindex="${tab === "metros" ? 0 : -1}" ${hasMetros ? "" : "disabled"}>Metros</button>
+            <button role="tab" id="yr-tab-states" data-tab="states" aria-controls="yr-board" aria-selected="${tab === "states"}" tabindex="${tab === "states" ? 0 : -1}" ${hasStates ? "" : "disabled"}>Counties</button>
+            <button role="tab" id="yr-tab-metros" data-tab="metros" aria-controls="yr-board" aria-selected="${tab === "metros"}" tabindex="${tab === "metros" ? 0 : -1}" ${hasMetros ? "" : "disabled"}>Towns</button>
           </div>
           ${modes.length > 1 ? `<div class="yr-modes" role="group" aria-label="Ranking">${modes
             .map((x) => `<button data-mode="${x.id}" aria-pressed="${x.id === mode}">${esc(x.label)}</button>`).join("")}</div>` : ""}

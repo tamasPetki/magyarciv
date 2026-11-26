@@ -261,6 +261,15 @@ const RAW = {
       S('M12 2.4v19.2', 2.4),
     ],
   },
+  'l-growth': {
+    // population change: rising bars with an up-trend arrow
+    bg: '#2f5a6b',
+    paths: [
+      T(rrect(3, 15.4, 3.6, 6, 0.6) + rrect(8.6, 12.4, 3.6, 9, 0.6) + rrect(14.2, 9.4, 3.6, 12, 0.6)),
+      S('M2.6 11.8L8.4 6.6 12 9.4 18.4 3.8', 2.2),
+      F('M15.2 2.6h6.2v6.2Z'),
+    ],
+  },
   'l-home': {
     bg: '#6b4a2f',
     paths: [T('M15.8 3.4h2.8v6.2l-2.8-2.4Z'), F(HOUSE + 'M10.9 8.4h2.2v2.2h-2.2Z'), D('M6.2 13.2h3.4M14.4 13.2h3.4', 1)],

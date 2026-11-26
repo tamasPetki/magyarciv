@@ -26,6 +26,7 @@ export const CAPTION_H = 118;
 const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 const SANS = '-apple-system, "Segoe UI", system-ui, sans-serif';
 const CREDIT = "Data: KSH, ESA WorldCover, NOAA, Wikidata, Natural Earth, OpenStreetMap";
+const BASED_ON = "based on usaciv by Andrej Karpathy";
 
 async function copyText(text) {
   try {
@@ -115,11 +116,11 @@ export function composeImage(info, { height = IMG_H } = {}) {
   ctx.fillStyle = "#ecd08e";
   ctx.font = `bold 36px ${SERIF}`;
   spaced(ctx, 5);
-  ctx.fillText("UNITED STATES", 112, cy + 2);
+  ctx.fillText("MAGYARORSZÁG", 112, cy + 2);
   spaced(ctx, 0);
   ctx.fillStyle = "#b9ab88";
   ctx.font = `italic 17px ${SERIF}`;
-  ctx.fillText("A strategy-map atlas of the real economy", 114, cy + 28);
+  ctx.fillText("Hungary as a strategy game · public data", 114, cy + 28);
 
   // Lens + legend ramp
   const mx = 640;
@@ -161,7 +162,7 @@ export function composeImage(info, { height = IMG_H } = {}) {
     ctx.font = `13px ${SANS}`;
     ctx.fillStyle = "#b9ab88";
     spaced(ctx, 2);
-    ctx.fillText(sel.kind === "state" ? "STATE" : "CITY", rx, cy - 30);
+    ctx.fillText(sel.kind === "state" ? "COUNTY" : "TOWN", rx, cy - 30);
     spaced(ctx, 0);
     ctx.font = `bold 24px ${SERIF}`;
     ctx.fillStyle = "#f3e6c4";
@@ -173,8 +174,13 @@ export function composeImage(info, { height = IMG_H } = {}) {
   ctx.font = `bold 17px ${SERIF}`;
   ctx.fillStyle = "#c9a45c";
   spaced(ctx, 1);
-  ctx.fillText(siteLabel(), rx, cy + 42);
+  const site = siteLabel();
+  ctx.fillText(site, rx, cy + 42);
+  const siteW = ctx.measureText(site).width;
   spaced(ctx, 0);
+  ctx.font = `13px ${SANS}`;
+  ctx.fillStyle = "#b9ab88";
+  ctx.fillText(BASED_ON + "  ·", rx - siteW - 10, cy + 42);
   ctx.textAlign = "left";
 
   // Thin gold frame around the whole picture

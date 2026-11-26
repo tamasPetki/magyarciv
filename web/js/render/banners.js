@@ -148,7 +148,7 @@ function measure(ctx, city, yields, nation, L) {
   const chevW = growth == null ? 0 : L.chev + 3;
   const capW = Math.ceil(Math.max(L.capMin, popW + chevW + 14));
   ctx.font = L.yieldFont;
-  const parts = (yields || []).map((yd) => {
+  const parts = (yields || []).filter((yd) => Number.isFinite(city.yields?.[yd.key])).map((yd) => { // unpublished: no tile
     const t = compact(city.yields?.[yd.key]);
     return { yd, t, w: ctx.measureText(t).width };
   });

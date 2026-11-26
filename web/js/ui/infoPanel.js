@@ -15,6 +15,7 @@ const panelEl = () => document.getElementById("city-panel");
 // Yield tiles; `ranks` (optional) adds "#3 of 49" under each.
 export function yieldGrid(nation, yields, ranks = null, rankOf = 0) {
   return nation.yields
+    .filter((y) => Number.isFinite(yields?.[y.key])) // unpublished figure: no tile rather than "–"
     .map((y) => {
       const v = yields?.[y.key];
       const r = ranks?.[y.key];
@@ -23,7 +24,7 @@ export function yieldGrid(nation, yields, ranks = null, rankOf = 0) {
         <div class="ico" style="color:${esc(y.color)}">${glyph(y, 20)}</div>
         <div class="val" style="color:${esc(y.color)}">${yieldValue(y, v)}</div>
         <div class="lbl">${esc(label)}</div>
-        ${r ? `<div class="rank" title="Rank among the ${rankOf} counties (1 = largest)">#${r} of ${rankOf}</div>` : ""}</div>`;
+        ${r ? `<div class="rank" title="Rank among the ${rankOf - 1} counties and Budapest (1 = largest)">#${r} of ${rankOf}</div>` : ""}</div>`;
     })
     .join("");
 }

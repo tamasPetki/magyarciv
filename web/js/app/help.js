@@ -40,7 +40,8 @@ export function initHelp() {
       </section>`).join("")}</div>
     <p class="help-foot">Every number traces back to public data: open the <b>Almanac</b> for sources.
       The link in the address bar always reopens this exact view.
-      Source code: <a href="magyarciv-source.zip" download>magyarciv-source.zip</a> (MIT; run it with uv, see its README).</p>`;
+      <a href="https://github.com/tamasPetki/magyarciv" target="_blank" rel="noopener">Source code on GitHub (MIT)</a>.
+      Builds on <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> by Andrej Karpathy.</p>`;
 
   const close = () => {
     if (modal.hidden) return;

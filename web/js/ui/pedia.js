@@ -3,6 +3,7 @@ import { resolveTables } from "../terrain.js";
 import { esc } from "../format.js";
 import { parseHex, luminance } from "../color.js";
 import { icon, glyph } from "./icon.js";
+import { formatLensTick } from "./lenses.js";
 
 const COVER_ICON = { forest_deciduous: "l-forest", forest_evergreen: "l-forest", forest_mixed: "l-forest", cropland: "l-farmland", pasture: "l-farmland", urban: "l-developed" };
 // Glyph colour that reads on a resource medallion (dark on light faces such as nuclear yellow or silver).
@@ -30,14 +31,14 @@ export function initPedia(data) {
       <p>Hungary is projected (Albers equal-area) and cut into ${data.world.grid.cols}×${data.world.grid.rows}
       hexes, each ${(data.world.projection?.hex_km ?? data.world.grid.radius) * 2} km corner to corner. Each hex belongs to the county and settlement under its centre.
       Terrain comes from elevation samples and ESA WorldCover land cover inside each hex.</p>
-      <p><b>Cities</b> are all ${data.cities.length} settlements with town status or higher (Budapest, the cities with county rights and the towns), placed at their
+      <p><b>Towns</b> are all ${data.cities.length} settlements with town status or higher (Budapest, the cities with county rights and the towns), placed at their
       Wikidata coordinate. Their numbers cover the settlement itself (Budapest: all 23 districts).</p>
       <p><b>Just for fun.</b> A hobby project, not an official publication. Provided as is, without warranty; the
       author accepts no responsibility for the content or its use. Every number is from the published sources listed
       under <i>Sources</i>; where a figure is not published, the map leaves it empty.</p>
       <p>Built on <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> by Andrej Karpathy (MIT licence), with Hungarian data from KSH, Wikidata, ESA, NOAA, Natural Earth and OpenStreetMap.</p>
       <h4>Controls</h4>
-      <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a city or a state to open it ·
+      <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a town or a county to open it ·
       / or ⌘K to search · L to cycle lenses · R to show or hide resources · ? for all shortcuts · Esc to close.</p>
       <p>The address bar always holds a link to what you're looking at (lens, selection and view); use <i>Share</i> to copy it
       or to download a picture.</p>`,
@@ -48,7 +49,7 @@ export function initPedia(data) {
       <table>${data.nation.yields.map((y) => `<tr><td class="ic" style="color:${esc(y.color)}">${glyph(y, 26)}</td><td><b style="color:${esc(y.color)}">${esc(y.label)}${y.key === "gold" ? " (taxable income)" : ""}</b><br>${esc(y.description)}</td></tr>`).join("")}</table>
       <h4>Unemployment</h4>
       <p>Unemployed ÷ (employed + unemployed), census 2022.</p>`,
-    States: () => `
+    Counties: () => `
       ${h2("terrain", "🗺️", "Counties")}
       <p>Click any land hex without a town banner to open its county. A county's numbers cover all its settlements,
       villages included (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; GDP from ${esc(data.nation.gdp_vintage)}` : ""}).
@@ -93,7 +94,7 @@ export function initPedia(data) {
           <div class="lens-entry"><div class="le-ic">${glyph(l, 26)}</div><div>
           <h4>${esc(l.name)}</h4><p>${esc(l.description)}<br>
           <i class="le-ramp" style="background:linear-gradient(90deg, ${(l.ramp || []).map(esc).join(",")})"></i>
-          <span class="muted">Scale: ${esc(l.scale)}, ${l.domain[0].toLocaleString()}–${l.domain[1].toLocaleString()} ${esc(l.unit)}${
+          <span class="muted">Scale: ${esc(l.scale)}${l.format === "category" ? "" : `, ${esc(formatLensTick({ ...l, unit: null }, 0))} – ${esc(formatLensTick({ ...l, unit: null }, 1))}`} ${esc(l.unit)}${
             l.higher_is === "good" ? " · higher is better" : l.higher_is === "bad" ? " · higher is worse" : ""}${l.source ? " · " + esc(srcName(l.source)) : ""}</span></p></div></div>`).join("")}`;
       }).join("")}`,
     Resources: () => {
