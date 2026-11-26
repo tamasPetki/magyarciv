@@ -144,8 +144,7 @@ export function citizensHtml(m, data) {
     const row = row0[rd.id];
     const head = `<div class="cv-cz-h"><b>${esc(rd.title)}</b><span>${esc(rd.sub)}</span></div>`;
     if (!row) {
-      return `<div class="cv-cz-row missing" data-row="${rd.id}">${head}
-        <p class="muted cv-note">The census does not publish this table for ${esc(c.name)} on its own, so this row is left out.</p></div>`;
+      return ""; // not published for this town on its own: no row (see the note below)
     }
     const { keys, n, figs, natFigs } = rowModel(rd, row, nat[rd.id], groups, data.figures || {});
     if (!figs) return `<div class="cv-cz-row missing" data-row="${rd.id}">${head}<p class="muted cv-note">No counts for this row.</p></div>`;
@@ -183,17 +182,17 @@ export function citizensHtml(m, data) {
   }).join("");
 
   const unreliable = row0.reliable === false
-    ? `<p class="cv-warn">Micropolitan area: the 1-year survey's margins of error are large here, so read these figures as rough.</p>` : "";
+    ? "" : "";
   return `
     <div class="cv-cz-top">
-      ${chip(med, usMed, (v) => v.toFixed(1), "median age", "Median age (ACS B01002)")}
+      ${chip(med, usMed, (v) => v.toFixed(1), "median age", "Median age")}
       ${chip(ba, usBa, (v) => pct(v, 0), "have a degree", "Residents 7+ with a university or college degree (census 2022)")}
       ${chip(fb, usFb, (v) => pct(v, 0), "foreign citizens", "Residents who are citizens of another country (census 2022)")}
     </div>
     ${great}
     ${unreliable}
     <div class="cv-cz${row0.reliable === false ? " unreliable" : ""}">${rows}</div>
-    <p class="cv-note">${esc(data.vintage || "ACS 1-year")}, KSH census tables WBS003, WBS014 and WBS026. Occupations are published only for Budapest and the cities with county rights that are alone in their county; other towns show no occupation row. Figures are rounded (largest remainder) so each row adds up; hover or tap a figure for its share. ▲▼ = at least 1.5× or at most 0.67× the national share.</p>`;
+    <p class="cv-note">${esc(data.vintage || "Census 2022")}, KSH census tables WBS003, WBS014 and WBS026. Occupations are published only for Budapest and the cities with county rights that are alone in their county; other towns show no occupation row. Figures are rounded (largest remainder) so each row adds up; hover or tap a figure for its share. ▲▼ = at least 1.5× or at most 0.67× the national share.</p>`;
 }
 
 /** Paint the figure canvases and wire the read-outs. */

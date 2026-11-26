@@ -161,6 +161,10 @@ def build() -> None:
             what = "museum and theatre visits per resident" if top["id"] == "theater_square" else "share of enterprises"
             badge = {"id": top["id"], "label": label, "district": top["id"], "basis": "ksh",
                      "text": f"{top['lq']:.1f}× the national {what}"}
+        if badge is None and (fac := [d for d in ds if d["via"] == "facility"]):
+            top = max(fac, key=lambda d: {"harbor": 0, "aerodrome": 1, "aqueduct": 2}[d["id"]] if d["id"] != "aqueduct" else (d["emp"] or 0) / 100)
+            label = {"harbor": "Port town", "aerodrome": "Air hub", "aqueduct": "Power town"}[top["id"]]
+            badge = {"id": top["id"], "label": label, "district": top["id"], "basis": "facility", "text": top["reason"]}
         out[c["id"]] = {"emp": round(tot), "districts": ds, "badge": badge}
 
     catalog = [{"id": sid, "name": name, "color": col, "icon": icon, "unit": "enterprises",

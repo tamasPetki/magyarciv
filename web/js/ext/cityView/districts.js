@@ -1,5 +1,5 @@
 // City View "Districts": the metro's real industry specialisation (districts.json, BLS QCEW) as strategy-game
-// districts, plus the Encampment tier from military.json (installations + armed-forces residents).
+// districts, plus the Encampment tier from military.json (military sites mapped near the town).
 //
 //   cityDistricts(ddata, mil, id) → [district]   the metro's districts, strongest first, each with what the dock and
 //                                                the map plaques need ({id, name, short, color, icon, lq, emp, …})
@@ -22,7 +22,7 @@ const FALLBACK = {
 const SHORT = {
   campus: "Campus", commercial_hub: "Commerce", industrial_zone: "Industry", harbor: "Harbor", theater_square: "Theater",
   entertainment_complex: "Leisure", aerodrome: "Aerodrome", government_plaza: "Gov. plaza", encampment: "Encampment",
-  aqueduct: "Aqueduct", farmstead: "Farmland",
+  aqueduct: "Power", farmstead: "Farmland",
 };
 const TIER = { garrison: "Garrison", fortress: "Fortress" };
 
