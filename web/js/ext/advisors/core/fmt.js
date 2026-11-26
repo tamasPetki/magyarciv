@@ -20,6 +20,8 @@ export function count3(n) {
   return int(n);
 }
 
+/** "1 site", "3 sites" (n formatted with int). */
+export const plural = (n, one, many = `${one}s`) => `${int(n)} ${n === 1 ? one : many}`;
 export const mw = (v) => (fin(v) ? (Math.abs(v) >= 10000 ? `${(v / 1000).toFixed(v >= 1e5 ? 0 : 1)} GW` : `${int(v)} MW`) : "–");
 
 /** Full-ish text for a value in a given format (tables, tooltips). */
@@ -45,10 +47,10 @@ export function fmtValue(format, v, unit) {
   }
 }
 
-/** Compact text for a table cell, so numbers fit narrow columns: $121K, 9.4M, +2.1%, 12.3%, 4,210 km². */
+/** Compact text for a table cell, so numbers fit narrow columns: 121K Ft, 9.4M, +2.1%, 12.3%, 4,210 km². Blank when unpublished. */
 export function fmtCell(format, v, unit) {
-  if (format === "text") return v == null || v === "" ? "–" : String(v);
-  if (!fin(v)) return "–";
+  if (format === "text") return v == null || v === "" ? "" : String(v);
+  if (!fin(v)) return "";
   const a = Math.abs(v);
   switch (format) {
     case "int": case "count": return a >= 1e4 ? count3(v) : int(v);
@@ -74,7 +76,7 @@ export function fmtShort(format, v) {
   }
 }
 
-/** Parse "1.5M", "250k", "12%", "$80K", "-3%" into a number in the field's units (pct → fraction). */
+/** Parse "1.5M", "250k", "12%", "80K", "-3%" into a number in the field's units (pct → fraction). */
 export function parseNum(text, format) {
   if (text == null) return null;
   let s = String(text).trim().replace(/[,$\s]/g, "").replace(/^−/, "-");

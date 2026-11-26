@@ -20,7 +20,7 @@ export const ADVISORS = [
   { id: "prosperity", name: "Prosperity", role: "Steward of the Hearth", color: "#3f9c82", dark: "#082a22", blurb: "Incomes, wages and unemployment, settlement by settlement.", load: () => import("./views/prosperity.js") },
   { id: "knowledge", name: "Knowledge", role: "Royal Scholar", color: "#4a86d6", dark: "#0a1c3a", blurb: "Degrees, digital skills and science enterprises.", load: () => import("./views/knowledge.js") },
   { id: "land", name: "Land", role: "Surveyor General", color: "#6e9a3c", dark: "#18280a", blurb: "Forest, farmland, vineyards and built-up land: what covers the country.", load: () => import("./views/land.js") },
-  { id: "military", name: "Military", role: "General", color: "#8796ab", dark: "#141b26", blurb: "Bases, airbases and training grounds of the Hungarian Defence Forces.", load: () => import("./views/military.js") },
+  { id: "military", name: "Military", role: "General", color: "#8796ab", dark: "#141b26", blurb: "Mapped military land (OpenStreetMap): bases, air bases and training grounds. Not an official list.", load: () => import("./views/military.js") },
   { id: "commerce", name: "Commerce", role: "Master of Trade", color: "#2fa4b8", dark: "#062630", blurb: "The great commuting routes between counties, and the airports and Danube ports with published traffic.", load: () => import("./views/commerce.js") },
   { id: "culture", name: "Culture", role: "Keeper of Wonders", color: "#c25b9a", dark: "#2e0c22", blurb: "Wonders of the land, culture and faith.", load: () => import("./views/culture.js") },
   { id: "explorer", name: "Explorer", role: "Cartographer", color: "#9a7bc9", dark: "#1e1236", blurb: "Slice and dice every number: any level, any columns, any chart.", load: () => import("./views/explorer.js") },
@@ -31,7 +31,7 @@ const COUNCIL = (() => {
   const g = [
     { label: "Wealth and work", ids: ["economy", "prosperity", "commerce", "energy"] },
     { label: "People and land", ids: ["people", "knowledge", "culture", "land"] },
-    { label: "Defense", ids: ["military"] },
+    { label: "Defence", ids: ["military"] },
     { label: "Your own questions", ids: ["explorer"] },
   ];
   const listed = new Set(g.flatMap((x) => x.ids));

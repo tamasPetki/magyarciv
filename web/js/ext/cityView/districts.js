@@ -1,4 +1,4 @@
-// City View "Districts": the metro's real industry specialisation (districts.json, BLS QCEW) as strategy-game
+// City View "Districts": the town's real specialisation (districts.json, KSH enterprise data) as strategy-game
 // districts, plus the Encampment tier from military.json (military sites mapped near the town).
 //
 //   cityDistricts(ddata, mil, id) → [district]   the metro's districts, strongest first, each with what the dock and
@@ -138,21 +138,23 @@ function districtCard(d, row, ddata, mil) {
   </div>`;
 }
 
-/** The Districts section body. ddata: districts.json (undefined while loading, null when missing). */
+/**
+ * The Districts section body. ddata: districts.json (undefined while loading, null when missing). Empty ("") when
+ * the town has no district or the file is missing: the screen then hides the section.
+ */
 export function districtsHtml(m, ddata, mil) {
   if (ddata === undefined) return `<p class="muted cv-note">Loading districts…</p>`;
-  if (!ddata) return `<p class="muted cv-note">District data is not available.</p>`;
+  if (!ddata) return "";
   const id = m.city.id;
   const row = ddata.cities?.[id] || null;
   const list = cityDistricts(ddata, mil, id);
+  if (!list.length) return "";
   const b = badgeOf(ddata, id);
-  const lead = row
+  const lead = row && (b?.district || row.emp != null)
     ? `<p class="cv-lead">${b?.district ? `<b class="cv-type-l" style="--tc:${esc(b.color)}">${esc(b.label)}</b> · ${esc(b.text || "")}. ` : ""}${
         row.emp != null ? `${int(row.emp)} active enterprises.` : ""}</p>`
-    : `<p class="cv-lead">KSH publishes no enterprise figures for ${esc(m.city.name)}, so it has no districts.</p>`;
-  const cards = list.length
-    ? `<div class="cv-dcs">${list.map((d) => districtCard(d, row, ddata, mil)).join("")}</div>`
-    : row ? `<p class="muted cv-note">No district passes the rule here: the town's profile is close to the national one.</p>` : "";
+    : "";
+  const cards = `<div class="cv-dcs">${list.map((d) => districtCard(d, row, ddata, mil)).join("")}</div>`;
   return `${lead}
     ${cards}
     <div class="cv-schematic">

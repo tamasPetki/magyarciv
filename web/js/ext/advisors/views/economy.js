@@ -82,7 +82,7 @@ export function mount(ctx) {
   });
 
   // --- specialisation by county ---------------------------------------------------------------------------------
-  const specBody = section(el, { title: "Which county specialises in what", note: "Location quotient: the county's share of employed residents in the industry ÷ the national share (census 2022). ×2 means twice as concentrated as the country. Jobs by industry are published for counties, not for towns." });
+  const specBody = section(el, { title: "Which county specialises in what", note: "Location quotient: the county's share of employed residents in the industry ÷ the national share (census 2022). ×2 means twice as concentrated as the country. Jobs by industry are published for counties; for towns only where a town is alone in its county-and-type group." });
   let industry = params.industry && jobInd.includes(params.industry) ? params.industry : "manufacturing";
   const indSel = selectBox(specBody, {
     label: "Industry", value: industry,

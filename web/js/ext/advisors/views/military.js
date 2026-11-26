@@ -1,4 +1,4 @@
-// Military advisor ("General"): the sites of the Hungarian Defence Forces as mapped in OpenStreetMap (outlines of one
+// Military advisor ("General"): the military land mapped in OpenStreetMap (outlines of one
 // site merged, measured by the area of their union), the air bases listed in Wikidata, the largest training areas,
 // military land by county and the Encampment towns. No headcount or budget is published by site or county, so none
 // is shown.
@@ -17,7 +17,7 @@ const COMP_SHORT = { air_base: "Airfield", training_area: "Training", naval_base
 const TIER_LABEL = { major: "Major", base: "Base", site: "Site" };
 const AREA_CAP = 60; // km²: circles stop growing here (the two largest ranges are 66 and 91 km²)
 const STEEL_RAMP = ["#141b26", "#2a3a52", "#46627f", "#6f91ad", "#a9c3d6", "#eef4f8"];
-const km2 = (a) => (fin(a) ? `${a >= 10 ? int(a) : a.toFixed(a >= 1 ? 1 : 2)} km²` : "–");
+const km2 = (a) => (fin(a) ? `${a >= 10 ? int(a) : a.toFixed(a >= 1 ? 1 : 2)} km²` : "");
 
 export async function mount(ctx) {
   const { app, data, el, link } = ctx;
@@ -36,7 +36,7 @@ export async function mount(ctx) {
   const vint = mil.vintage || {};
   const rules = mil.rules || {};
   const stateIdx = (abbr) => stLevel.byKey.get(abbr)?.ref ?? null;
-  const stateName = (abbr) => stLevel.byKey.get(abbr)?.name || abbr || "–";
+  const stateName = (abbr) => stLevel.byKey.get(abbr)?.name || abbr || "";
   const instCells = (it) => (it.cells && it.cells.length ? it.cells : it.cell != null ? [it.cell] : []);
   const cellInst = new Map();
   for (const it of insts) for (const c of it.cells || []) if (!cellInst.has(c)) cellInst.set(c, it);
@@ -67,7 +67,7 @@ export async function mount(ctx) {
 
   // --- installations --------------------------------------------------------------------------------------------
   const iBody = section(el, {
-    title: "Military sites", kicker: esc(vint.installations || "OpenStreetMap"),
+    title: "Military sites", kicker: `Mapped military land (${esc(vint.installations || "OpenStreetMap")})`,
     note: `Circle area follows the mapped military land (capped at ${int(AREA_CAP)} km²; an air base without a mapped outline is a dot). ${esc(rules.tier || "")}`,
   });
   const counts = new Map();
@@ -97,7 +97,7 @@ export async function mount(ctx) {
       { key: "name", label: "Site", align: "l", width: "minmax(0,1.9fr)", value: (r) => r.name, html: (r) => `<i class="dot" style="background:${esc(compById.get(r.component)?.color || "#999")}"></i>${esc(r.name)}${r.named ? "" : ` <span class="sub">unnamed</span>`}`, tip: (r) => `${r.name} · ${compById.get(r.component)?.name || r.component}${r.parts?.length ? ` · includes ${r.parts.join(", ")}` : ""}` },
       { key: "component", label: "Kind", align: "l", width: "minmax(0,.9fr)", hideBelow: 400, value: (r) => compById.get(r.component)?.short, text: (r) => compById.get(r.component)?.short || r.component },
       { key: "tier", label: "Tier", align: "l", width: "46px", value: (r) => ({ major: 0, base: 1, site: 2 })[r.tier], text: (r) => TIER_LABEL[r.tier] || r.tier },
-      { key: "place", label: "Place", align: "l", width: "minmax(0,1fr)", hideBelow: 460, value: (r) => r.place, text: (r) => r.place || "–", tip: (r) => `${r.place || ""}, ${stateName(r.state)}` },
+      { key: "place", label: "Place", align: "l", width: "minmax(0,1fr)", hideBelow: 460, value: (r) => r.place, text: (r) => r.place || "", tip: (r) => `${r.place || ""}, ${stateName(r.state)}` },
       { key: "area", label: "Area", width: "minmax(0,.8fr)", value: (r) => r.area_km2, text: (r) => km2(r.area_km2), title: "Mapped military land: the union of the site's OpenStreetMap outlines" },
     ],
     rows: [], sort: { key: "area", dir: "desc" },
@@ -121,8 +121,8 @@ export async function mount(ctx) {
     caption: "Air bases", maxHeight: 200,
     columns: [
       { key: "name", label: "Air base (Wikidata)", align: "l", width: "minmax(0,2fr)", value: (r) => r.air_base.name, html: (r) => `${esc(r.air_base.name)}${r.air_base.name !== r.name ? ` <span class="sub">${esc(r.name)}</span>` : ""}` },
-      { key: "icao", label: "ICAO", align: "l", width: "52px", value: (r) => r.air_base.icao, text: (r) => r.air_base.icao || "–" },
-      { key: "place", label: "Place", align: "l", width: "minmax(0,1fr)", value: (r) => r.place, text: (r) => r.place || "–" },
+      { key: "icao", label: "ICAO", align: "l", width: "52px", value: (r) => r.air_base.icao, text: (r) => r.air_base.icao || "" },
+      { key: "place", label: "Place", align: "l", width: "minmax(0,1fr)", value: (r) => r.place, text: (r) => r.place || "" },
       { key: "area", label: "Area", width: "minmax(0,.8fr)", value: (r) => r.area_km2, text: (r) => km2(r.area_km2), title: "Mapped military land (none when no outline is mapped)" },
     ],
     rows: airs, sort: { key: "area", dir: "desc" },
@@ -174,7 +174,7 @@ export async function mount(ctx) {
     caption: "Largest training areas", rank: true, maxHeight: 200,
     columns: [
       { key: "name", label: "Training area", align: "l", width: "minmax(0,2fr)", value: (r) => r.name, html: (r) => `<i class="dot" style="background:${esc(COMP_COLOR.training_area)}"></i>${esc(r.name)}`, tip: (r) => (r.parts?.length ? `${r.name}: ${r.parts.join(", ")}` : r.name) },
-      { key: "place", label: "Place", align: "l", width: "minmax(0,1fr)", value: (r) => r.place, text: (r) => r.place || "–", tip: (r) => `${r.place || ""}, ${stateName(r.state)}` },
+      { key: "place", label: "Place", align: "l", width: "minmax(0,1fr)", value: (r) => r.place, text: (r) => r.place || "", tip: (r) => `${r.place || ""}, ${stateName(r.state)}` },
       { key: "area", label: "Area", width: "minmax(0,.9fr)", value: (r) => r.area_km2, text: (r) => km2(r.area_km2), bar: { max: Math.max(...ranges.map((r) => r.area_km2 || 0), 1), color: "rgba(194,74,62,.3)" } },
     ],
     rows: ranges, sort: { key: "area", dir: "desc" },
