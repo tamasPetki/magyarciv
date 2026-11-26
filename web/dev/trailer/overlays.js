@@ -165,6 +165,10 @@ export function endCard(ctx, W, H, cfg, lines, alpha, k = 1) {
     ctx.globalAlpha = alpha * smooth(k * 2 - 0.4);
     plainText(ctx, cta, W / 2, cy + 290, `600 ${cfg.url ? 54 : 44}px ${SANS}`, "#ffffff", { track: cfg.url ? 1 : 3 });
   }
+  if (lines.credit) {
+    ctx.globalAlpha = alpha * smooth(k * 2 - 0.7);
+    plainText(ctx, lines.credit, W / 2, cy + 372, `italic 30px ${SERIF}`, INK_DIM, { track: 0.4 });
+  }
   ctx.restore();
 }
 
@@ -469,21 +473,23 @@ export function cityPanel(ctx, W, H, P, alpha, slide, tt) {
   ctx.fillStyle = GOLD_HI;
   ctx.fillText("DISTRICTS", px, cy);
   cy += 26;
+  // rows shrink (down from 84 px) so every district fits above the source line
+  const dh = Math.min(84, (y + h - 66 - cy) / Math.max(1, P.districts.length)), dk = dh / 84;
   P.districts.forEach((d, i) => {
     const a = smooth((tt - 1.2 - i * 0.25) / 0.3);
     if (a <= 0) return;
     ctx.save();
     ctx.globalAlpha *= a;
-    const dy = cy + i * 84;
-    if (d.icon && hasIcon(d.icon)) drawIcon(ctx, d.icon, px + 32, dy + 34, 60, { shadow: true });
-    ctx.font = `bold 34px ${SERIF}`;
+    const dy = cy + i * dh;
+    if (d.icon && hasIcon(d.icon)) drawIcon(ctx, d.icon, px + 32, dy + 34 * dk, 60 * dk, { shadow: true });
+    ctx.font = `bold ${Math.round(34 * Math.sqrt(dk))}px ${SERIF}`;
     spacing(ctx, 1);
     ctx.fillStyle = INK;
-    ctx.fillText(d.name, px + 82, dy + 30);
+    ctx.fillText(d.name, px + 82, dy + 30 * dk);
     ctx.font = `500 23px ${SANS}`;
     spacing(ctx, 0.2);
     ctx.fillStyle = INK_DIM;
-    ctx.fillText(d.line, px + 82, dy + 62, pw - 170);
+    ctx.fillText(d.line, px + 82, dy + 62 * dk, pw - 170);
     ctx.restore();
   });
   // source line

@@ -26,6 +26,7 @@ import argparse
 import ast
 import functools
 import http.server
+import re
 import sys
 import time
 from pathlib import Path
@@ -33,7 +34,7 @@ from types import ModuleType
 
 from .build import BUILDERS
 from .core import fetch
-from .core.paths import INTERIM, WEB, WEB_DATA
+from .core.paths import INTERIM, ROOT, WEB, WEB_DATA
 from .core.store import save_interim
 from .sources import BY_ID, SOURCES
 
@@ -165,6 +166,19 @@ class _NoCacheHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+    def do_POST(self):
+        """Dev only: save a POSTed MP4 (the trailer page's render) to out/<name>.mp4, from this machine only."""
+        m = re.fullmatch(r"/__save/([a-z0-9-]+)\.mp4", self.path)
+        if not m or self.client_address[0] != "127.0.0.1":
+            self.send_error(404)
+            return
+        n = int(self.headers.get("Content-Length") or 0)
+        out = ROOT / "out"
+        out.mkdir(exist_ok=True)
+        (out / f"{m[1]}.mp4").write_bytes(self.rfile.read(n))
+        self.send_response(204)
+        self.end_headers()
 
 
 def cmd_serve(port=8765):
