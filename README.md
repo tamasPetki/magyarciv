@@ -39,8 +39,13 @@ estimating it. For decisions, use the original sources (KSH etc.).
 | Culture | museum + theatre visits, 2024 | KSH TIMEA |
 
 - **16 lenses**: population density, change 2011–2022, aged 65+, taxable income, wages, unemployment, enterprises,
-  cars, degrees, digital skills, religious affiliation, largest religious community, vineyards, forest, farmland,
+  cars, degrees, digital skills, religious affiliation, largest religious community, vineyards, forest, cropland,
   built-up land.
+- **Map layers**: motorways and main rail lines, river ports and airports with their published traffic, power plants
+  (tagged capacity), quarries and oil & gas fields, military areas and air bases, wonders (UNESCO World Heritage,
+  national parks, largest universities, notable landmarks) and the largest county-to-county commuting routes.
+- **Advisors**: ten dashboards (economy, people, prosperity, knowledge, land, energy, commerce, military, culture and
+  an explorer of every settlement's numbers).
 
 ### Reading the map honestly
 
@@ -59,16 +64,21 @@ estimating it. For decisions, use the original sources (KSH etc.).
 | Source | Publisher | Licence | Used for |
 |---|---|---|---|
 | Helységnévtár 2026 | KSH | CC BY 4.0 | settlements, status, area, population |
-| Census 2022 (WBS003, WBS016) | KSH | CC BY 4.0 | population, jobs by industry, education, faith, digital skills |
+| Census 2022 (WBS003, WBS014, WBS016, WBS023, WBS026) | KSH | CC BY 4.0 | population, jobs, occupations, education, faith, digital skills, commuting |
 | TIMEA settlement indicators | KSH | CC BY 4.0 | income, wages, enterprises, cars, farm output, vineyards, museums, theatres |
-| STADAT 21.1.2.1 county GDP | KSH | CC BY 4.0 | county and national GDP |
-| Settlement coordinates (P939, P625) | Wikidata | CC0 | city positions |
-| Counties (admin-1), lakes, rivers, neighbours | Natural Earth | public domain | borders, water |
+| STADAT county GDP; inland port cargo | KSH | CC BY 4.0 | county and national GDP; port tonnage |
+| Air passengers and freight (avia_paoa, avia_gooa) | Eurostat | CC BY 4.0 | airport traffic |
+| Students by institution (FIR, 2025/26 autumn) | Oktatási Hivatal | cited with attribution | university wonders |
+| World Heritage List | UNESCO | CC BY-SA 4.0 | World Heritage wonders |
+| Settlement points, national parks, air bases, landmarks | Wikidata | CC0 | positions, wonders, air bases |
+| Roads, rail, ports, airports, power plants, quarries, wells, military areas, park boundaries | OpenStreetMap | ODbL | map layers |
 | Settlement outlines (ADM3) | geoBoundaries / OpenStreetMap | ODbL | which settlement each hex covers |
+| Counties (admin-1), lakes, rivers, neighbours | Natural Earth | public domain | borders, water |
 | ETOPO1 | NOAA NCEI | public domain | relief |
 | WorldCover 2021 v200 | ESA | CC BY 4.0 | land cover |
 
-Source: KSH (Forrás: KSH). The in-app Almanac lists every file with its URL, checksum and date.
+Source: KSH (Forrás: KSH); © OpenStreetMap contributors. The in-app Almanac lists every file with its URL, checksum
+and date.
 
 ## Quick start
 
@@ -79,6 +89,9 @@ uv run python -m pipeline serve        # http://127.0.0.1:8765
 uv run python -m pipeline all          # re-download (cached) → process → build → check
 uv run python -m pipeline package      # → magyarciv.zip / dist/magyarciv: the static site to upload
 ```
+
+If Python cannot verify a site's certificate while downloading (some Eurostat hosts), point `SSL_CERT_FILE` at your
+system's CA bundle. Overpass (OpenStreetMap) is often busy; the pipeline retries and never caches an empty answer.
 
 ## How it works
 
@@ -151,7 +164,7 @@ uv run python -m unittest discover -s tests           # tests
 
 ## Credits and licence
 
-Code: MIT (see [LICENSE](LICENSE)), © 2026 Andrej Karpathy for usaciv; Hungarian data pipeline added in this fork. The licence covers the code, not the data: KSH data is CC BY 4.0 (Forrás: KSH), ESA WorldCover CC BY 4.0, OpenStreetMap outlines ODbL, Wikidata CC0, Natural Earth and NOAA public domain.
+Code: MIT (see [LICENSE](LICENSE)), © 2026 Andrej Karpathy for usaciv; Hungarian data pipeline added in this fork. The licence covers the code, not the data: KSH and Eurostat data are CC BY 4.0, ESA WorldCover CC BY 4.0, the UNESCO list CC BY-SA 4.0, OpenStreetMap data ODbL (© OpenStreetMap contributors), Wikidata CC0, Natural Earth and NOAA public domain; university student counts are from the Oktatási Hivatal (FIR).
 
 
 ---
@@ -192,6 +205,12 @@ közzé, a térkép üresen hagyja, nem becsüli meg. Döntésekhez az eredeti f
 - **16 lencse** (térképszínezés): népsűrűség, népességváltozás 2011–2022, 65 év felettiek, adóköteles jövedelem,
   átlagkereset, munkanélküliség, vállalkozások, személyautók, diplomások, digitális jártasság, vallási hovatartozás,
   legnagyobb felekezet, szőlőterület, erdő, szántó, beépített terület.
+- **Térképrétegek**: autópályák és fővasútvonalak, folyami kikötők és repülőterek a közzétett forgalmukkal,
+  erőművek (megadott teljesítménnyel), bányák és olaj-/gázmezők, katonai területek és légibázisok, csodák
+  (UNESCO-világörökség, nemzeti parkok, a legnagyobb egyetemek, nevezetességek) és a legnagyobb megyék közötti
+  ingázási útvonalak.
+- **Tanácsadók**: tíz adatpanel (gazdaság, népesség, jólét, tudás, föld, energia, kereskedelem, katonaság,
+  kultúra, valamint minden település adatait böngésző Explorer).
 
 ### Hogyan olvasd a térképet
 
@@ -207,8 +226,10 @@ közzé, a térkép üresen hagyja, nem becsüli meg. Döntésekhez az eredeti f
 
 ## Adatforrások
 
-A forrástáblázat az angol részben van (fent); minden KSH-adat CC BY 4.0, „Forrás: KSH”. Az alkalmazáson belüli
-Almanach minden fájlt felsorol URL-lel, ellenőrzőösszeggel és letöltési dátummal.
+A teljes forrástáblázat az angol részben van (fent). Röviden: KSH (Helységnévtár, népszámlálás 2022, TIMEA, STADAT;
+CC BY 4.0, „Forrás: KSH”), Eurostat (repülőterek), Oktatási Hivatal (egyetemi hallgatók), UNESCO (világörökség),
+Wikidata, OpenStreetMap (© OpenStreetMap contributors, ODbL), geoBoundaries, Natural Earth, NOAA és ESA WorldCover.
+Az alkalmazáson belüli Almanach minden fájlt felsorol URL-lel, ellenőrzőösszeggel és letöltési dátummal.
 
 ## Indítás
 
@@ -226,5 +247,6 @@ A működés részletes leírása (adatfeldolgozó lánc, parancsok, új adatfor
 ## Licenc
 
 A kód MIT licencű (lásd [LICENSE](LICENSE)), © 2026 Andrej Karpathy (usaciv); a magyar adatfeldolgozást ez a fork
-tette hozzá. A licenc a kódra vonatkozik, az adatokra nem: a KSH-adatok CC BY 4.0 (Forrás: KSH), az ESA WorldCover
-CC BY 4.0, az OpenStreetMap-határok ODbL, a Wikidata CC0, a Natural Earth és a NOAA közkincs.
+tette hozzá. A licenc a kódra vonatkozik, az adatokra nem: a KSH- és Eurostat-adatok CC BY 4.0, az ESA WorldCover
+CC BY 4.0, a UNESCO-lista CC BY-SA 4.0, az OpenStreetMap-adatok ODbL, a Wikidata CC0, a Natural Earth és a NOAA
+közkincs, az egyetemi hallgatói létszám forrása az Oktatási Hivatal (FIR).
