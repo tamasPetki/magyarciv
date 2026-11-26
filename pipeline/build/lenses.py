@@ -147,7 +147,7 @@ def build() -> None:
         dom = [0, 100] if lid == "faith" else percentile_domain(values, scale == "log")
         lens = {"id": lid, "group": group, "name": name, "icon": icon, "emoji": emoji, "unit": unit, "format": fmt,
                 "scale": scale, "domain": dom, "ramp": ramps.get(lid) or ramps["income"], "higher_is": higher,
-                "source": "ksh_census" if "census" in desc else "ksh_timea", "description": desc, "values": values}
+                "source": "ksh_timea" if "TIMEA" in desc else "ksh_census", "description": desc, "values": values}
         if note:
             lens["note"] = note
         lenses.append(lens)
