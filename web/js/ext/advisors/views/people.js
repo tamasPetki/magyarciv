@@ -18,7 +18,7 @@ export function mount(ctx) {
   el.insertAdjacentHTML("beforeend", tiles([
     { label: "Residents", value: count3(n.population), sub: data.vintage },
     { label: `Growth ${yrs.join("–")}`, value: signedPct(n.growth, 2), sub: "Census estimates" },
-    { label: "Metros & micros", value: int(metros.rows.length), sub: counties ? `${int(counties.rows.length)} counties` : "" },
+    { label: "Towns & micros", value: int(metros.rows.length), sub: counties ? `${int(counties.rows.length)} counties` : "" },
   ]));
 
   // --- the map: growth by default, so the map tells the same story as the first chart ---------------------------
@@ -37,9 +37,9 @@ export function mount(ctx) {
   });
 
   // --- growth ---------------------------------------------------------------------------------------------------
-  const gBody = section(el, { title: "Who is growing, who is shrinking", note: `Population change ${yrs.join("–")} from one vintage of the Census population estimates, on today's borders. Metros of ${count3(METRO_MIN)}+ people.` });
+  const gBody = section(el, { title: "Who is growing, who is shrinking", note: `Population change ${yrs.join("–")} from one vintage of the Census population estimates, on today's borders. Towns of ${count3(METRO_MIN)}+ people.` });
   const gHost = document.createElement("div");
-  segmented(gBody, { label: "Areas", value: gLevel, options: [{ value: "metros", label: "Metros" }, { value: "states", label: "States" }], onChange: (v) => { gLevel = v; drawGrowth(); if (picker.value === "growth") picker.refresh(); } });
+  segmented(gBody, { label: "Areas", value: gLevel, options: [{ value: "metros", label: "Towns" }, { value: "states", label: "Counties" }], onChange: (v) => { gLevel = v; drawGrowth(); if (picker.value === "growth") picker.refresh(); } });
   gBody.appendChild(gHost);
   function drawGrowth() {
     gHost.innerHTML = "";
@@ -63,7 +63,7 @@ export function mount(ctx) {
 
   if (!counties) {
     el.insertAdjacentHTML("beforeend", `<p class="adv-empty pad">counties.json is not built, so the county charts are missing.</p>`);
-    el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["acs_1yr", "pep_population"], []));
+    el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["ksh_census", "ksh_hnt"], []));
     return {};
   }
 
@@ -149,10 +149,10 @@ export function mount(ctx) {
   }
   selInfo.addEventListener("click", (e) => { if (e.target.closest("[data-clear]")) { scatter.setSelected(null); link.base(null); selInfo.innerHTML = ""; } });
 
-  el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["acs_1yr", "pep_population", "acs_5yr", "census_gazetteer"], [
-    "The growth map colours metro and micro areas by their own change; grey hexes are outside them. Switch the chart to States to colour every hex by its state.",
+  el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["ksh_census", "ksh_hnt", "ksh_timea", "wikidata_coords"], [
+    "The growth map colours town and micro areas by their own change; grey hexes are outside them. Switch the chart to Counties to colour every hex by its county.",
     `Growth uses Census population estimates; the population totals are ${esc(data.vintage)}. They are different estimates and do not divide exactly.`,
-    `County figures are ${esc(data.countyVintage)} averages (five years pooled), so they lag the 1-year metro and state numbers.`,
+    `County figures are ${esc(data.countyVintage)} averages (five years pooled), so they lag the 1-year town and county numbers.`,
     "A county's dot shows its median age; the median of a group of counties is not the average of their medians.",
     ...(data.countiesOffMap ? [`${int(data.countiesOffMap)} of the smallest counties are smaller than one hex, so selecting them outlines nothing on the map.`] : []),
   ]));

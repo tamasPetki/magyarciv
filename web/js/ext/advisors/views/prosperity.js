@@ -27,7 +27,7 @@ export function mount(ctx) {
   aCtl.className = "adv-row";
   aBody.appendChild(aCtl);
   let level = counties ? "counties" : "metros";
-  segmented(aCtl, { label: "Places", value: level, options: [...(counties ? [{ value: "counties", label: "Counties" }] : []), { value: "metros", label: "Metros" }], onChange: (v) => { level = v; drawAfford(); } });
+  segmented(aCtl, { label: "Places", value: level, options: [...(counties ? [{ value: "counties", label: "Counties" }] : []), { value: "metros", label: "Towns" }], onChange: (v) => { level = v; drawAfford(); } });
   for (const [id, label] of [["income", "Income lens"], ["home", "Home value lens"]]) {
     const b = lensButton(app, id, label);
     if (b) aCtl.appendChild(b);
@@ -122,7 +122,7 @@ export function mount(ctx) {
   }
 
   // --- rent -----------------------------------------------------------------------------------------------------
-  const rBody = section(el, { title: "Rent burden by metro", note: `Median rent × 12 ÷ taxable income per resident, for metros of ${count3(METRO_MIN)}+ people. A ratio of two medians: renters usually earn less than the median household, so their real burden is higher.` });
+  const rBody = section(el, { title: "Rent burden by town", note: `Median rent × 12 ÷ taxable income per resident, for towns of ${count3(METRO_MIN)}+ people. A ratio of two medians: renters usually earn less than the median household, so their real burden is higher.` });
   const rentRows = (list) => list.map((x) => ({ key: x.r.key, label: x.r.name, sub: `${dollars(x.r.v.median_rent)}/mo`, value: x.v, text: pct(x.v), row: x.r }));
   const rOpts = { onHover: (r) => link.hover(r ? rowsHighlight(metros, [r.row]) : null), onClick: (r) => metros.focus(r.row) };
   const hi = topBy(metros.rows, (r) => r.v.rent_burden, { n: 10, min: METRO_MIN });
@@ -134,10 +134,10 @@ export function mount(ctx) {
   barList(rBody, { ...rOpts, rows: rentRows(lo), max: rmax, ariaLabel: "Lightest rent burden" });
 
   // --- unemployment ---------------------------------------------------------------------------------------------
-  const uBody = section(el, { title: "Unemployment", note: `Unemployed ÷ civilian labour force (${esc(data.vintage)}). Metros of ${count3(BIG_METRO)}+ people.` });
+  const uBody = section(el, { title: "Unemployment", note: `Unemployed ÷ civilian labour force (${esc(data.vintage)}). Towns of ${count3(BIG_METRO)}+ people.` });
   const uHost = document.createElement("div");
   let uLevel = "states";
-  segmented(uBody, { label: "Areas", value: uLevel, options: [{ value: "states", label: "States" }, { value: "metros", label: "Large metros" }], onChange: (v) => { uLevel = v; drawU(); } });
+  segmented(uBody, { label: "Areas", value: uLevel, options: [{ value: "states", label: "Counties" }, { value: "metros", label: "Large towns" }], onChange: (v) => { uLevel = v; drawU(); } });
   uBody.appendChild(uHost);
   function drawU() {
     uHost.innerHTML = "";
@@ -155,8 +155,8 @@ export function mount(ctx) {
   }
   drawU();
 
-  el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["acs_1yr", "acs_5yr"], [
-    `Metro and state figures are ${esc(data.vintage)}; county figures are ${esc(data.countyVintage)} (five years pooled) and run lower in fast-rising markets.`,
+  el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["ksh_census", "ksh_timea"], [
+    `Town and county figures are ${esc(data.vintage)}; county figures are ${esc(data.countyVintage)} (five years pooled) and run lower in fast-rising markets.`,
     "Home values are owners' own estimates of what their home would sell for (ACS), not sale prices.",
     "Rent ÷ income compares two medians from different households; it is a rough guide, not the share of renters who are cost-burdened.",
     "Poverty uses the official federal thresholds, which are the same everywhere and do not adjust for local living costs.",

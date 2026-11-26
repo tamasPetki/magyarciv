@@ -46,7 +46,7 @@ export function mount(ctx) {
   });
 
   // --- science yield --------------------------------------------------------------------------------------------
-  const sBody = section(el, { title: "The Science yield", note: `${esc(sci?.description || "Workers in professional, scientific & technical services and information.")} Metros of ${count3(METRO_MIN)}+ people for the share ranking.` });
+  const sBody = section(el, { title: "The Science yield", note: `${esc(sci?.description || "Workers in professional, scientific & technical services and information.")} Towns of ${count3(METRO_MIN)}+ people for the share ranking.` });
   const sHost = document.createElement("div");
   let mode = "share";
   segmented(sBody, { label: "Rank by", value: mode, options: [{ value: "share", label: "Share of jobs" }, { value: "abs", label: "Most workers" }], onChange: (v) => { mode = v; drawSci(); } });
@@ -72,7 +72,7 @@ export function mount(ctx) {
 
   if (!counties) {
     el.insertAdjacentHTML("beforeend", `<p class="adv-empty pad">counties.json is not built, so the county charts are missing.</p>`);
-    el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["acs_1yr"], []));
+    el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["ksh_census", "ksh_timea"], []));
     return {};
   }
 
@@ -82,7 +82,7 @@ export function mount(ctx) {
   dCtl.className = "adv-row";
   dBody.appendChild(dCtl);
   let level = "counties";
-  segmented(dCtl, { label: "Places", value: level, options: [{ value: "counties", label: "Counties" }, { value: "metros", label: "Metros" }], onChange: (v) => { level = v; drawDeg(); } });
+  segmented(dCtl, { label: "Places", value: level, options: [{ value: "counties", label: "Counties" }, { value: "metros", label: "Towns" }], onChange: (v) => { level = v; drawDeg(); } });
   const lv = () => data.levels[level];
   const inc = (r) => (level === "counties" ? r.v.income : r.v.median_income);
   const bbDom = robustDomain(counties.rows.map((r) => r.v.broadband), 0.02) || [0.7, 0.95];
@@ -141,11 +141,9 @@ export function mount(ctx) {
     onClick: (r) => counties.focus(r),
   });
 
-  el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["acs_1yr", "acs_5yr"], [
-    "Science workers are counted where they live (ACS), not where they work, and cover whole industries (a law firm's receptionist counts; a hospital's researcher does not).",
-    `Degrees and broadband are ${esc(data.countyVintage)} county figures; metro values here are population-weighted roll-ups of their counties.`,
-    "The Science jobs map colours metro and micro areas only (grey hexes are outside them), because the yields come from 1-year ACS data that skip small places.",
-    "Broadband means any paid subscription, including a phone data plan: it measures access at home, not speed.",
+  el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["ksh_census", "ksh_timea"], [
+    "Science counts active professional, scientific and technical enterprises (KSH TIMEA 2024), not their size or staff.",
+    "Degrees and digital skills are census 2022 figures for each settlement (residents 7+ and 6+).",
     ...(data.countiesOffMap ? [`${int(data.countiesOffMap)} of the smallest counties are smaller than one hex, so selecting them outlines nothing on the map.`] : []),
   ]));
 

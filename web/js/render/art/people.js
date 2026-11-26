@@ -288,11 +288,11 @@ export const CITIZEN_KINDS = {
 
   // nativity (B05002)
   born_in_state: {
-    label: "Born in this state", row: "nativity", cloth: "#5a7a3a", accent: "#f2d27a",
+    label: "Born in this county", row: "nativity", cloth: "#5a7a3a", accent: "#f2d27a",
     shapes: () => [...person(), ...badge([{ d: "M18.6 15.8l2.6 2.4h-.8v2.8h-3.6v-2.8h-.8Z", fill: "#3a2a14" }])],
   },
   other_state: {
-    label: "Born in another state", row: "nativity", cloth: "#3a6a8a", accent: "#a8743a",
+    label: "Born in another county", row: "nativity", cloth: "#3a6a8a", accent: "#a8743a",
     shapes: () => person({
       front: [
         { d: rrect(14.4, 16.4, 6.8, 5.6, 0.8), fill: "accent", ink: true },

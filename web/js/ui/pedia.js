@@ -50,14 +50,14 @@ export function initPedia(data) {
       <p>Unemployment = unemployed ÷ civilian labour force (B23025). Rent ÷ income = median gross rent × 12 ÷ median household
       income: a rough affordability signal, not a household-level burden rate.</p>`,
     States: () => `
-      ${h2("terrain", "🗺️", "States")}
+      ${h2("terrain", "🗺️", "Counties")}
       <p>Click any land hex without a city to open its state. A state's numbers are the state totals and medians from the
       same tables as the cities (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; GDP from ${esc(data.nation.gdp_vintage)}` : ""}),
       not the sum of its cities, so rural areas count too.</p>
       <p><b>Ranks</b> compare the 19 counties and Budapest (or all 348 towns); 1 is the largest.</p>
       <p>Metro areas that cross state lines (New York–Newark, Kansas City, Philadelphia…) are listed under every state they
       touch, with their whole-metro numbers.</p>
-      ${data.states ? "" : `<p class="muted">This data build has no states.json, so state panels show names and cities only.</p>`}`,
+      ${data.states ? "" : `<p class="muted">This data build has no counties.json, so county panels show names and cities only.</p>`}`,
     Terrain: () => {
       const t = data.w?.tables || resolveTables(data.world.tables);
       const hasCover = Array.isArray(data.world.cover);

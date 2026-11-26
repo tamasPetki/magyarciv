@@ -62,7 +62,7 @@ export async function mount(ctx) {
     { label: "Active duty", value: count3(P.active?.total), sub: `+ ${count3(P.guard_reserve?.total)} Guard & Reserve`, color: "#a9c3d6" },
     { label: "Defense spending", value: money(S.total), sub: `${pct(S.pct_gdp)} of GDP · ${esc(vint.spending || "")}` },
     { label: "Veterans", value: count3(nat.veterans), sub: "civilians 18+ (ACS)" },
-  ]) + `<p class="adv-callout">No headcount is published for individual bases, so the map sizes them by the land inside their boundary. Troop numbers below are by state.</p>`);
+  ]) + `<p class="adv-callout">No headcount is published for individual bases, so the map sizes them by the land inside their boundary. Troop numbers below are by county.</p>`);
 
   // --- map colour -----------------------------------------------------------------------------------------------
   const mapRow = mk("div", "adv-sec adv-mapsec");
@@ -73,7 +73,7 @@ export async function mount(ctx) {
   });
   const perResLens = () => stateLens(data, "def-per-resident", (abbr) => mil.states?.[abbr]?.spending?.per_resident ?? null, {
     name: "Defense $ per resident", emoji: "💵", format: "usd", unit: "$ per resident", ramp: SPEND_RAMP, source: "oldcc_spending",
-    description: `Defense contracts, grants and payroll per resident, by state (${vint.spending || "OLDCC"}). Contracts follow the place of performance.`,
+    description: `Defense contracts, grants and payroll per resident, by county (${vint.spending || "OLDCC"}). Contracts follow the place of performance.`,
   });
   mapPicker(ctx, mapRow, {
     value: "terrain",
@@ -121,13 +121,13 @@ export async function mount(ctx) {
   legend.innerHTML = sizeLegend([100, 1000, AREA_CAP], (v) => 14 * Math.sqrt(v / AREA_CAP), (v) => `${int(v)} km²`, "Circle area = land inside the boundary");
   iBody.appendChild(legend);
   const instTable = createTable(iBody, {
-    caption: "DoD installations", search: "Search installations, states", rank: true, maxHeight: 280,
+    caption: "DoD installations", search: "Search installations, counties", rank: true, maxHeight: 280,
     searchText: (r) => `${r.name} ${r.state} ${compById.get(r.component)?.name || ""}`,
     columns: [
       { key: "name", label: "Installation", align: "l", width: "minmax(0,1.9fr)", value: (r) => r.name, html: (r) => `<i class="dot" style="background:${esc(compById.get(r.component)?.color || "#999")}"></i>${esc(r.name)}${r.joint ? ` <span class="sub">joint</span>` : ""}`, tip: (r) => `${r.name} · ${compById.get(r.component)?.name || r.component}${r.status !== "act" ? ` · ${STATUS[r.status] || r.status}` : ""}` },
       { key: "component", label: "Service", align: "l", width: "minmax(0,.9fr)", hideBelow: 400, value: (r) => compById.get(r.component)?.short, text: (r) => compById.get(r.component)?.short || r.component },
       { key: "tier", label: "Tier", align: "l", width: "46px", value: (r) => ({ major: 0, base: 1, site: 2 })[r.tier], text: (r) => TIER_LABEL[r.tier] || r.tier },
-      { key: "state", label: "State", align: "l", width: "40px", value: (r) => r.state, text: (r) => r.state || "–" },
+      { key: "state", label: "County", align: "l", width: "40px", value: (r) => r.state, text: (r) => r.state || "–" },
       { key: "area", label: "Area", width: "minmax(0,.8fr)", value: (r) => r.area_km2, text: (r) => (fin(r.area_km2) ? `${count3(r.area_km2)} km²` : "–"), title: "Land inside the boundary (null: no boundary published)" },
     ],
     rows: [], sort: { key: "area", dir: "desc" },
@@ -147,8 +147,8 @@ export async function mount(ctx) {
 
   // --- by state -------------------------------------------------------------------------------------------------
   const sBody = section(el, {
-    title: "Troops and dollars by state",
-    note: `Personnel by duty state (${esc(vint.personnel || "DMDC")}); spending by place of performance (${esc(vint.spending || "OLDCC")}). Click a state to see its detail and filter the bases to it.`,
+    title: "Troops and dollars by county",
+    note: `Personnel by duty county (${esc(vint.personnel || "DMDC")}); spending by place of performance (${esc(vint.spending || "OLDCC")}). Click a county to see its detail and filter the bases to it.`,
   });
   const sCtl = mk("div", "adv-row");
   sBody.appendChild(sCtl);
@@ -181,7 +181,7 @@ export async function mount(ctx) {
       total: (s) => s.spending?.total, fmt: money,
     },
     perres: { keys: [{ key: "v", label: "$ per resident", color: "#d9a457" }], parts: (s) => ({ v: s.spending?.per_resident }), total: (s) => s.spending?.per_resident, fmt: dollars },
-    gdp: { keys: [{ key: "v", label: "Share of state GDP", color: "#c46a4f" }], parts: (s) => ({ v: s.spending?.pct_gdp }), total: (s) => s.spending?.pct_gdp, fmt: (v) => pct(v) },
+    gdp: { keys: [{ key: "v", label: "Share of county GDP", color: "#c46a4f" }], parts: (s) => ({ v: s.spending?.pct_gdp }), total: (s) => s.spending?.pct_gdp, fmt: (v) => pct(v) },
   };
   const milStates = Object.entries(mil.states || {}).filter(([, s]) => s);
   function drawStates() {
@@ -194,7 +194,7 @@ export async function mount(ctx) {
     allBtn.textContent = showAll ? "Top 15" : `All ${rows.length}`;
     sHost.innerHTML = "";
     stacks = stackedBars(sHost, {
-      rows: shown, keys: M.keys, fmt: (v) => M.fmt(v), ariaLabel: "Defense by state",
+      rows: shown, keys: M.keys, fmt: (v) => M.fmt(v), ariaLabel: "Defense by county",
       onHover: (x) => {
         if (!x) return link.hover(null);
         const i = stateIdx(x.row.key);
@@ -243,10 +243,10 @@ export async function mount(ctx) {
   });
   const garrisons = Object.entries(mil.cities || {}).map(([id, c]) => ({ ...c, key: id, row: metros.byKey.get(id) })).filter((g) => g.row);
   const gTable = createTable(gBody, {
-    caption: "Garrison cities", rank: true, maxHeight: 250, search: "Search metros",
+    caption: "Garrison cities", rank: true, maxHeight: 250, search: "Search towns",
     searchText: (g) => g.row.name,
     columns: [
-      { key: "name", label: "Metro", align: "l", width: "minmax(0,1.8fr)", value: (g) => g.row.name, html: (g) => `${esc(g.row.name)} <span class="sub">${esc(g.row.sub)}</span>`, tip: (g) => `${g.row.name}: ${(g.installations || []).map((id) => instByKey.get(id)?.name || id).join(", ")}` },
+      { key: "name", label: "Town", align: "l", width: "minmax(0,1.8fr)", value: (g) => g.row.name, html: (g) => `${esc(g.row.name)} <span class="sub">${esc(g.row.sub)}</span>`, tip: (g) => `${g.row.name}: ${(g.installations || []).map((id) => instByKey.get(id)?.name || id).join(", ")}` },
       { key: "tier", label: "Tier", align: "l", width: "minmax(0,.8fr)", value: (g) => (g.tier === "fortress" ? 0 : 1), text: (g) => `${g.tier === "fortress" ? "Fortress" : "Garrison"}${g.naval ? " ⚓" : ""}` },
       { key: "af", label: "In uniform", value: (g) => g.armed_forces, text: (g) => count3(g.armed_forces), title: "Armed-forces residents 16+ (ACS 5-year, where they live)" },
       { key: "share", label: "Share", value: (g) => g.share, text: (g) => pct(g.share), title: "Share of residents 16+ on active duty", bar: { max: Math.max(...garrisons.map((g) => g.share || 0), 0.01), color: "rgba(135,150,171,.35)" } },
@@ -255,7 +255,7 @@ export async function mount(ctx) {
     onHover: (g) => link.hover(g ? rowsHighlight(metros, [g.row]) : null),
     onClick: (g) => metros.focus(g.row),
   });
-  gBody.insertAdjacentHTML("beforeend", `<p class="adv-note">⚓ naval: the metro's qualifying Navy and Marine Corps installations outweigh its Army and Air Force ones (a major installation counts 4, a base 1). A big metro qualifies on headcount only when at least 2,000 residents and 0.3% of its residents 16+ serve: read the share column.</p>`);
+  gBody.insertAdjacentHTML("beforeend", `<p class="adv-note">⚓ naval: the town's qualifying Navy and Marine Corps installations outweigh its Army and Air Force ones (a major installation counts 4, a base 1). A big town qualifies on headcount only when at least 2,000 residents and 0.3% of its residents 16+ serve: read the share column.</p>`);
 
   // --- ranges ---------------------------------------------------------------------------------------------------
   const rBody = section(el, { title: "Ranges and restricted ground", note: esc(mil.rules?.ranges || "") });
@@ -264,7 +264,7 @@ export async function mount(ctx) {
     caption: "Largest military ranges", rank: true, maxHeight: 240,
     columns: [
       { key: "name", label: "Range", align: "l", width: "minmax(0,2fr)", value: (r) => r.name, html: (r) => `<i class="dot" style="background:${esc(compById.get(r.component)?.color || "#999")}"></i>${esc(r.name)}` },
-      { key: "state", label: "State", align: "l", width: "40px", value: (r) => r.state, text: (r) => r.state || "–" },
+      { key: "state", label: "County", align: "l", width: "40px", value: (r) => r.state, text: (r) => r.state || "–" },
       { key: "area", label: "Area", width: "minmax(0,.9fr)", value: (r) => r.area_km2, text: (r) => `${count3(r.area_km2)} km²`, bar: { max: Math.max(...ranges.map((r) => r.area_km2 || 0), 1), color: "rgba(194,74,62,.3)" } },
     ],
     rows: ranges, sort: { key: "area", dir: "desc" },
@@ -275,14 +275,14 @@ export async function mount(ctx) {
   // --- veterans -------------------------------------------------------------------------------------------------
   const vBody = section(el, {
     title: "Veterans and troops at home",
-    note: `Civilian veterans 18+ and active-duty residents 16+, counted where they live (${esc(vint.acs || data.countyVintage)}). State and metro shares are summed counts ÷ summed bases of their counties.`,
+    note: `Civilian veterans 18+ and active-duty residents 16+, counted where they live (${esc(vint.acs || data.countyVintage)}). County and town shares are summed counts ÷ summed bases of their counties.`,
   });
   let vLevel = "states";
   const vCtl = mk("div", "adv-row");
   vBody.appendChild(vCtl);
   segmented(vCtl, {
     label: "Places", value: vLevel,
-    options: [{ value: "states", label: "States" }, { value: "metros", label: "Metros" }, ...(counties ? [{ value: "counties", label: "Counties" }] : [])],
+    options: [{ value: "states", label: "Counties" }, { value: "metros", label: "Towns" }, ...(counties ? [{ value: "counties", label: "Counties" }] : [])],
     onChange: (v) => { vLevel = v; vTable.setRows(vRows()); },
   });
   const vRows = () => data.levels[vLevel].rows.filter((r) => fin(r.v.veterans_pct) && (vLevel !== "counties" || (r.v.population || 0) >= 10000));
@@ -304,8 +304,8 @@ export async function mount(ctx) {
     esc(mil.caveats || ""),
     `Personnel are ${esc(vint.personnel || "DMDC")}; spending is ${esc(vint.spending || "OLDCC")}, the newest edition published. They are different years.`,
     "Installation tiers come from boundary area and component, never headcount: a 'major' range can have few people, a small headquarters many.",
-    "MIRTA files a few sites under an odd state (the Utah Test and Training Range is filed as Nevada): the table keeps MIRTA's state; ranges use the state holding most of their hexes.",
-    "Alaska, Hawaii and Puerto Rico are in the state charts but not on the map.",
+    "MIRTA files a few sites under an odd county (the Utah Test and Training Range is filed as Nevada): the table keeps MIRTA's county; ranges use the county holding most of their hexes.",
+    "Alaska, Hawaii and Puerto Rico are in the county charts but not on the map.",
   ].filter(Boolean)));
 
   // --- map ------------------------------------------------------------------------------------------------------
@@ -344,7 +344,7 @@ export async function mount(ctx) {
     const i = st.state ? stateIdx(st.state) : null;
     link.base(i != null ? { states: new Set([i]), dimOthers: true } : null);
     stateChip.innerHTML = st.state
-      ? `<span class="adv-fchip">State: <b>${esc(stateName(st.state))}</b> · ${int(vis.length)} sites<button type="button" data-clear-state aria-label="Clear the state filter">✕</button></span>`
+      ? `<span class="adv-fchip">County: <b>${esc(stateName(st.state))}</b> · ${int(vis.length)} sites<button type="button" data-clear-state aria-label="Clear the county filter">✕</button></span>`
       : "";
   }
   drawStates();
