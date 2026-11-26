@@ -43,20 +43,17 @@ export function initPedia(data) {
       or to download a picture.</p>`,
     Yields: () => `
       ${h2("y-production", "⚙️", "Yields")}
-      <p>Civilization's yields mapped onto real measures. Job-based yields count <i>residents</i> employed in an industry
-      (where workers live, not where they work). <b>Gold is taxable income</b>: the personal income tax base per year, counted where people live.</p>
+      <p>Strategy-game yields mapped onto real, published measures. <b>Gold is taxable income</b>: the personal income tax
+      base per year, counted where people live. Each yield's exact definition and source is below.</p>
       <table>${data.nation.yields.map((y) => `<tr><td class="ic" style="color:${esc(y.color)}">${glyph(y, 26)}</td><td><b style="color:${esc(y.color)}">${esc(y.label)}${y.key === "gold" ? " (taxable income)" : ""}</b><br>${esc(y.description)}</td></tr>`).join("")}</table>
-      <h4>Amenities &amp; housing</h4>
-      <p>Unemployment = unemployed ÷ civilian labour force (B23025). Rent ÷ income = median gross rent × 12 ÷ median household
-      income: a rough affordability signal, not a household-level burden rate.</p>`,
+      <h4>Unemployment</h4>
+      <p>Unemployed ÷ (employed + unemployed), census 2022.</p>`,
     States: () => `
       ${h2("terrain", "🗺️", "Counties")}
-      <p>Click any land hex without a city to open its state. A state's numbers are the state totals and medians from the
-      same tables as the cities (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; GDP from ${esc(data.nation.gdp_vintage)}` : ""}),
-      not the sum of its cities, so rural areas count too.</p>
+      <p>Click any land hex without a town banner to open its county. A county's numbers cover all its settlements,
+      villages included (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; GDP from ${esc(data.nation.gdp_vintage)}` : ""}).
+      Budapest is shown as its own county-level unit.</p>
       <p><b>Ranks</b> compare the 19 counties and Budapest (or all 348 towns); 1 is the largest.</p>
-      <p>Metro areas that cross state lines (New York–Newark, Kansas City, Philadelphia…) are listed under every state they
-      touch, with their whole-metro numbers.</p>
       ${data.states ? "" : `<p class="muted">This data build has no counties.json, so county panels show names and cities only.</p>`}`,
     Terrain: () => {
       const t = data.w?.tables || resolveTables(data.world.tables);
@@ -80,15 +77,14 @@ export function initPedia(data) {
       <h4>${icon("r-hydro", "💧", { size: 16 })} Water</h4>
       <table>${t.water.filter((x) => x.id > 0).map(row).join("")}</table>
       <h4>Beyond the borders</h4>
-      <p class="muted">Foreign land (Canada, Mexico, and in the Caribbean Cuba and the Bahamas) is drawn under a light fog:
-      it is shown for context and not mapped in detail.</p>`;
+      <p class="muted">The neighbouring countries (Austria, Slovakia, Ukraine, Romania, Serbia, Croatia, Slovenia) are drawn
+      under a light fog: shown for context and not mapped in detail.</p>`;
     },
     Lenses: () => `
       ${h2("layers", "▤", "Lenses")}
-      <p>Lenses recolour the map by one measure, built from county data (${esc(data.lenses.vintage)}). Each hex is sampled
-      at 7 points. A county covering some of them is assumed to cover that share of the hex. Small dense counties that no
-      sample hits (Manhattan, Virginia's independent cities) are added to the hex containing their centre. Income and home
-      value are averaged over the counties in a hex, weighted by population.</p>
+      <p>Lenses recolour the map by one measure, built from settlement data (${esc(data.lenses.vintage)}). Each hex is sampled
+      at 7 points; its value is the mean of the settlements under those points, so a hex shared by two villages shows a
+      blend. Settlements smaller than a hex can be missed by the samples.</p>
       <p>The legend shows how many hexes fall at each value. Hover or drag on it to show only that range on the map.</p>
       ${(data.lenses.groups || [{ id: null, name: "" }]).map((g) => {
         const ls = data.lenses.lenses.filter((l) => !g.id || l.group === g.id);
@@ -108,8 +104,8 @@ export function initPedia(data) {
       const cats = [...new Set(r.types.map((t) => t.category || "other"))];
       return `
       ${h2("resources", "⛏️", "Resources")}
-      <p>Resources mark the country's biggest power plants, mines and oil &amp; gas fields on the tiles where they are.
-      Only meaningful sites are shown: each type's threshold is in its description. When zoomed out, a hex shows its
+      <p>Resources mark power plants, mines, quarries and oil &amp; gas wells as mapped in OpenStreetMap, on the tiles
+      where they are. Only meaningful sites are shown: each type's threshold is in its description. When zoomed out, a hex shows its
       highest-ranked resource; zoom in to see more. Press <b>R</b> to show or hide them.</p>
       ${cats.map((c) => `<h4>${esc(CATEGORY[c] || c)}</h4><table class="res-table">
         <tr><th></th><th>Type</th><th>What counts</th><th>Sites</th></tr>

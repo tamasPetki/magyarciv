@@ -12,21 +12,30 @@ import urllib.parse
 
 from ..core.source import Source, SourceInfo
 
-ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+ENDPOINTS = ["https://overpass-api.de/api/interpreter"]  # mirrors tried were stale (July 2026) or unreachable
 AREA = 'area["ISO3166-1"="HU"][admin_level=2]->.hu;'
 LICENSE = "ODbL 1.0 (© OpenStreetMap contributors)"
 
 
-def overpass(source: Source, body: str, file: str, force=False):
+def overpass(source: Source, body: str, file: str, force=False, attempts=4):
+    """Download an Overpass answer, refusing empty answers (a stale or overloaded server can answer with no
+    elements): those are discarded and retried, never cached as data."""
+    import time
+
     q = f"[out:json][timeout:300];{AREA}{body}"
-    last = None
-    for ep in ENDPOINTS:
-        try:
-            return source.download(f"{ep}?{urllib.parse.urlencode({'data': q})}", file, force=force)
-        except Exception as exc:  # noqa: BLE001 - try the mirror
-            last = exc
-            print(f"      {ep} failed ({exc}); trying the next server")
-    raise last
+    for n in range(attempts):
+        for ep in ENDPOINTS:
+            try:
+                path = source.download(f"{ep}?{urllib.parse.urlencode({'data': q})}", file, force=force or n > 0)
+            except Exception as exc:  # noqa: BLE001 - retry below
+                print(f"      {ep} failed ({exc})")
+                continue
+            if json.loads(path.read_text("utf-8")).get("elements"):
+                return path
+            print(f"      {ep} answered with no elements; discarding")
+            source.discard(file)
+        time.sleep(30 * (n + 1))
+    raise RuntimeError(f"Overpass gave no usable answer for {file}")
 
 
 def load(path) -> tuple[list, str]:

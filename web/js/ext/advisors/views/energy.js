@@ -8,11 +8,11 @@ import { frameBox, focusPoint } from "../core/frame.js";
 import { glyph } from "../../../ui/icon.js";
 
 const GROUPS = [
-  { id: "thermal", label: "Power plants", types: ["nuclear", "coal_plant", "gas_plant", "geothermal"] },
+  { id: "thermal", label: "Power plants", types: ["nuclear", "coal_plant", "gas_plant", "oil_plant", "biomass", "geothermal"] },
   { id: "water", label: "Hydro", types: ["hydro", "pumped_storage"] },
   { id: "renew", label: "Wind, solar & batteries", types: ["wind", "solar", "battery"] },
-  { id: "mines", label: "Mines", types: ["coal_mine", "gold", "copper", "iron", "silver", "platinum", "molybdenum", "lead_zinc", "rare_earths", "uranium"] },
-  { id: "plays", label: "Oil & gas plays", types: ["oil", "gas"] },
+  { id: "mines", label: "Mines & quarries", types: ["coal_mine", "quarry"] },
+  { id: "plays", label: "Oil & gas wells", types: ["oil"] },
 ];
 
 export function mount(ctx) {
@@ -46,7 +46,7 @@ export function mount(ctx) {
   top.innerHTML = tiles([
     { label: "Mapped power", value: mw(totalMW), sub: `${int(sites)} sites` },
     { label: "Mines", value: int(groups.find((g) => g.id === "mines")?.types.reduce((a, t) => a + (nat[t]?.count || 0), 0) || 0), sub: "above size thresholds" },
-    { label: "Shale plays", value: int((nat.oil?.count || 0) + (nat.gas?.count || 0)), sub: "oil & gas hexes" },
+    { label: "Oil & gas", value: int(nat.oil?.value || 0), sub: `wells in ${int(nat.oil?.count || 0)} hexes` },
   ]) + `<p class="adv-callout">${esc(res.summary?.note || "Totals of the mapped sites only.")}</p>`;
 
   // --- national mix ---------------------------------------------------------------------------------------------
@@ -141,6 +141,7 @@ export function mount(ctx) {
     if (t?.unit === "employees") return `${int(r.value)} staff`;
     if (/tons/.test(t?.unit || "")) return `${count3(r.value)} t/yr`;
     if (/km/.test(t?.unit || "")) return `${count3(r.value)} km²`;
+    if (t?.unit === "wells") return `${int(r.value)} wells`;
     return fmtValue("float", r.value);
   }
   function flyTo(r) {
@@ -150,7 +151,12 @@ export function mount(ctx) {
   // --- per state ------------------------------------------------------------------------------------------------
   const sBody = section(el, { title: "Power by county", note: "Mapped capacity per county, by type. Click a county to filter everything to it; click it again to clear." });
   const stateRows = states
-    .map((s, i) => ({ key: s.abbr, label: s.name, idx: i, parts: s.energy?.by_type || {}, total: s.energy?.total || 0, text: mw(s.energy?.total) }))
+    .map((s, i) => {
+      const sum = res.summary?.states?.[s.abbr] || {};
+      const parts = Object.fromEntries(mwTypes.map((t) => [t.id, sum[t.id]?.value || 0]));
+      const total = Object.values(parts).reduce((x, y) => x + y, 0);
+      return { key: s.abbr, label: s.name, idx: i, parts, total, text: mw(total) };
+    })
     .filter((r) => r.total > 0)
     .sort((a, b) => b.total - a.total);
   const stacks = stackedBars(sBody, {
@@ -164,7 +170,7 @@ export function mount(ctx) {
     },
     onClick: (x) => setState(st.state === x.row.key ? null : x.row.key, true),
   });
-  const noPower = states.filter((s) => !(s.energy?.total > 0)).map((s) => s.abbr);
+  const noPower = stateRows.filter((r) => !(r.total > 0)).map((r) => r.label);
   if (noPower.length) sBody.insertAdjacentHTML("beforeend", `<p class="adv-note">No mapped power site: ${esc(noPower.join(", "))}.</p>`);
 
   // --- explainer ------------------------------------------------------------------------------------------------
@@ -179,11 +185,11 @@ export function mount(ctx) {
       <p>${esc(ty.description)}</p><span class="src">Source: ${esc(src ? `${src.title} (${src.vintage || src.publisher})` : ty.source)}</span></div></div>`;
   }).join("")}`).join("");
 
-  el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["eia_860m", "eia_coal", "msha_mines", "eia_shale_plays"], [
-    "Only sites above each type's threshold are mapped (e.g. gas plants of 1,500 MW or more, wind clustered per hex at 500 MW or more), so totals are <b>not</b> county or national capacity.",
-    "Capacity is nameplate-style net summer capacity (MW), not how much electricity a site produces: a 1,000 MW solar farm generates far less in a year than a 1,000 MW nuclear plant.",
-    "Mines are sized by employees (MSHA) or coal output (EIA); oil and gas plays by area. These units cannot be added to MW.",
-    "A site counts in the county its operator files it under; a few border sites sit in a hex another county owns.",
+  el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["osm_resources"], [
+    "Everything here is what OpenStreetMap maps, with the capacity its mappers tagged. Plants without a tagged capacity are left out (many solar parks), so totals are <b>not</b> county or national capacity.",
+    "Capacity (MW) is not how much electricity a site produces: a 100 MW solar farm generates far less in a year than a 100 MW gas plant.",
+    "Mines and quarries are sized by their mapped outline (km²); oil and gas by the number of mapped wells. These units cannot be added to MW.",
+    "Paks II is under construction and not shown.",
   ]));
 
   // --- map ------------------------------------------------------------------------------------------------------
@@ -191,7 +197,7 @@ export function mount(ctx) {
     rMax: 24,
     tip: (b) => {
       const it = b.it, t = typeById.get(it.type);
-      return `<b>${esc(it.name)}</b><br>${esc(t.name)} · <b>${esc(mw(it.value))}</b>${it.state ? ` · ${esc(it.state)}` : ""}${it.detail ? `<br><span class="sub">${esc(it.detail)}</span>` : ""}`;
+      return `<b>${esc(it.name)}</b><br>${esc(t.name)} · <b>${esc(sizeText(it))}</b>${it.state ? ` · ${esc(it.state)}` : ""}${it.detail ? `<br><span class="sub">${esc(it.detail)}</span>` : ""}`;
     },
     onHover: (b) => table.setHot(b ? b.key : null),
     onClick: (b) => { table.setHot(b.key); flyTo(b.it); },
