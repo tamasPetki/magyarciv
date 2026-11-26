@@ -1,8 +1,13 @@
 """Small, dependency-free geometry helpers.
 
-Everything on the map lives in "map km": an Albers equal-area projection of the
-contiguous US, shifted so the top-left of the map is (0, 0) and y points *down*
-(like screen coordinates). Both the hex grid and the browser use this space.
+Everything on the map lives in "map km": an Albers equal-area projection of
+Hungary, scaled by MAP_SCALE and shifted so the top-left of the map is (0, 0) and
+y points *down* (like screen coordinates). Both the hex grid and the browser use
+this space.
+
+MAP_SCALE: the map art, zoom levels and tolerances were tuned for 25-unit hexes
+(the upstream US map used 25 km hexes). Hungary is far smaller, so one map unit
+is 1/MAP_SCALE real km: a 25-unit hex has a real radius of HEX_REAL_KM.
 """
 
 from __future__ import annotations
@@ -15,12 +20,14 @@ from dataclasses import dataclass
 from typing import IO, Iterable, Iterator
 
 R_EARTH_KM = 6371.0088
+HEX_REAL_KM = 3.0
+MAP_SCALE = 25.0 / HEX_REAL_KM  # map units per real km
 
 
 class Albers:
-    """Albers equal-area conic, standard USGS parameters for the lower 48."""
+    """Albers equal-area conic fitted to Hungary (standard parallels 46 and 48 N, centred on 19.5 E)."""
 
-    def __init__(self, lat1=29.5, lat2=45.5, lat0=37.5, lon0=-96.0):
+    def __init__(self, lat1=46.0, lat2=48.0, lat0=47.0, lon0=19.5):
         p1, p2, p0 = map(math.radians, (lat1, lat2, lat0))
         self.lon0 = math.radians(lon0)
         self.n = (math.sin(p1) + math.sin(p2)) / 2
@@ -86,13 +93,18 @@ class MapProjection:
     def __post_init__(self):
         self._albers = Albers()
 
-    def __call__(self, lon: float, lat: float) -> tuple[float, float]:
+    def scaled(self, lon: float, lat: float) -> tuple[float, float]:
+        """Albers km × MAP_SCALE, before the shift (what min_x / max_y are measured in)."""
         x, y = self._albers(lon, lat)
+        return x * MAP_SCALE, y * MAP_SCALE
+
+    def __call__(self, lon: float, lat: float) -> tuple[float, float]:
+        x, y = self.scaled(lon, lat)
         return x - self.min_x + self.margin, self.max_y - y + self.margin
 
     def inverse(self, x: float, y: float) -> tuple[float, float]:
-        """map km → (lon, lat)."""
-        return self._albers.inverse(x + self.min_x - self.margin, self.max_y + self.margin - y)
+        """map units → (lon, lat)."""
+        return self._albers.inverse((x + self.min_x - self.margin) / MAP_SCALE, (self.max_y + self.margin - y) / MAP_SCALE)
 
     def to_dict(self) -> dict:
         return {"min_x": self.min_x, "max_y": self.max_y, "margin": self.margin}
