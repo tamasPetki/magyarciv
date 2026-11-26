@@ -27,7 +27,7 @@ const robust = (vals, q = 0.02) => {
   return s.length ? [quantile(s, q), quantile(s, 1 - q)] : [0, 1];
 };
 
-/** Population growth per hex: by metro / micro area (other hexes grey) or by state. */
+/** Population change between the censuses per hex: by town (other hexes grey) or by county. */
 export function growthLens(data, by = "metros") {
   return memo(data, `growth-${by}`, () => {
     const { app, cellMetro } = data;
@@ -44,9 +44,9 @@ export function growthLens(data, by = "metros") {
       vals = data.levels.metros.rows.map((r) => r.v.growth);
     }
     return {
-      id: `adv-growth-${by}`, group: "people", name: by === "states" ? "Growth by county" : "Growth by town",
+      id: `adv-growth-${by}`, group: "people", name: by === "states" ? `Population change ${yrs} by county` : `Population change ${yrs} by town`,
       icon: "l-people", emoji: "📈", unit: "population change", format: "pct", scale: "linear",
-      domain: symDomain(vals), ramp: GROWTH_RAMP, higher_is: "neutral", source: "pep_population",
+      domain: symDomain(vals), ramp: GROWTH_RAMP, higher_is: "neutral", source: "ksh_census",
       description: by === "states"
         ? `Population change ${yrs} by county (KSH census).`
         : `Population change ${yrs} by town (KSH census). Grey hexes lie outside them.`,
