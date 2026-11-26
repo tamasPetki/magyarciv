@@ -34,7 +34,7 @@ TYPES = [
     ("geothermal", "Geothermal plant", "energy", "r-geothermal", "♨️", "#d9534f", "MW", 0, f"Geothermal power plants. {OSM}"),
     ("coal_mine", "Lignite mine", "mineral", "r-coal_mine", "⛏️", "#4a4038", "km²", 0.5, "Coal and lignite mines (resource=lignite/coal) with a mapped outline of 0.5 km² or more; value = the outline's area."),
     ("quarry", "Quarry", "mineral", "r-lead_zinc", "🪨", "#9a8a7a", "km²", 1.0, "Other mines and quarries (stone, sand, gravel, clay…) whose mapped outline covers 1 km² or more; value = the outline's area."),
-    ("oil", "Oil & gas wells", "energy", "r-oil", "🛢️", "#3a2f2a", "wells", 15, "Hexes with 15 or more oil or gas wells mapped in OpenStreetMap (man_made=petroleum_well); value = the number of mapped wells."),
+    ("oil", "Oil & gas field", "energy", "r-oil", "🛢️", "#3a2f2a", "wells", 15, "Groups of neighbouring hexes with 3+ mapped oil or gas wells each (OpenStreetMap man_made=petroleum_well), kept at 15+ wells; value = the number of mapped wells. Many wells are not mapped."),
 ]
 NOT_ADDITIVE = set()
 
@@ -129,14 +129,31 @@ def build() -> None:
         if c >= 0 and owner[c] >= 0:
             per_cell[c] += 1
             cell_pt.setdefault(c, []).append((x, y))
-    for c, n in per_cell.items():
+    # oil and gas: connected hexes with mapped wells form one field (a hex needs 3+ wells to join), kept at 15+ wells
+    cells = {c for c, n in per_cell.items() if n >= 3}
+    seen = set()
+    for c in sorted(cells, key=lambda c: -per_cell[c]):
+        if c in seen:
+            continue
+        group, todo = [], [c]
+        seen.add(c)
+        while todo:
+            x = todo.pop()
+            group.append(x)
+            for nb in grid.neighbours(x):
+                if nb in cells and nb not in seen:
+                    seen.add(nb)
+                    todo.append(nb)
+        n = sum(per_cell[g] for g in group)
         if n < thr["oil"]:
             continue
-        xs = cell_pt[c]
-        x, y = sum(p[0] for p in xs) / n, sum(p[1] for p in xs) / n
+        pts = [pt for g in group for pt in cell_pt[g]]
+        x, y = sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n
         pl = place(*proj.inverse(x, y))
-        items.append({"type": "oil", "name": f"Oil & gas wells near {pl['settlement'] or pl['state']}",
-                      **{kk: pl[kk] for kk in ("x", "y", "cell", "state", "cbsa")}, "value": n, "detail": None, "osm": None})
+        top = place(*proj.inverse(*cell_pt[max(group, key=lambda g: per_cell[g])][0]))
+        items.append({"type": "oil", "name": f"Oil & gas field near {top['settlement'] or top['state']}",
+                      **{kk: pl[kk] for kk in ("x", "y", "cell", "state", "cbsa")}, "value": n,
+                      "detail": f"{len(group)} hexes with mapped wells", "osm": None})
     order = {t[0]: i for i, t in enumerate(TYPES)}
     items.sort(key=lambda it: (order[it["type"]], -(it["value"] or 0)))
 

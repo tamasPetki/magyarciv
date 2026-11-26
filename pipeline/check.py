@@ -61,7 +61,7 @@ CITY_RANK_BASE = ["population", "gdp", "gdp_per_capita", "growth"]
 PEERS = 5
 COUNTY_FORMATS = (LENS_FORMATS - {"category"}) | {"text", "km2"}  # categorical county columns are "text"
 COUNTY_TEXT = ["geoid", "name", "state", "cbsa"]
-NOT_ADDITIVE = {"oil", "gas"}  # resource types whose item values are play areas (summary value is null)
+NOT_ADDITIVE: set = set()  # Hungary: every mapped value (MW, km², wells) is additive
 
 
 # ---------------------------------------------------------------- reporting

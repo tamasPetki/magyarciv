@@ -1,4 +1,4 @@
-// Tile improvements: roads, railroads, ports, airports and freight "trade routes", drawn in code as strategy-map art.
+// Tile improvements: roads, railroads, ports, airports and commuting "trade routes", drawn in code as strategy-map art.
 //
 // Everything here is drawn into the CACHED static map (see ext/layers/, which registers the layers), never per frame:
 //   * Roads and rail come from infrastructure.json as links between neighbouring hex centres. prepareNetwork() turns
@@ -6,9 +6,9 @@
 //     a road with exactly two links of its class is a smooth quadratic curve through the centre, so a run of links
 //     reads as one winding road rather than a zigzag; junctions and dead ends are straight spokes. Rail sharing a link
 //     with a road is shifted to one side so the two read as parallel lines.
-//   * Ports and airports are small painted glyphs (sprites, sized in css px by zoom and by rank / hub class).
-//   * Trade routes are dashed caravan arcs between the two anchor cities (the ends of trade.json `path`), weighted by
-//     value and coloured by the dominant mode, with a cart / boat / barrel marker at the middle. Static: no animation.
+//   * Ports and airports are small painted glyphs (sprites, sized in css px by zoom and by rank / airport tier).
+//   * Trade routes are dashed caravan arcs between the two anchor towns (the ends of trade.json `path`), weighted by
+//     the number of commuters, with a cart marker along them. Static: no animation.
 //
 // Exports
 //   prepareNetwork(w, infra) → net                     once per data load
@@ -16,7 +16,7 @@
 //   ROAD_MIN_RPX, MAJOR_MIN_RPX, RAIL2_MIN_RPX           zoom thresholds (hex radius in css px)
 //   portTier(port), drawPort(ctx, x, y, sizeKm, opts), drawAirport(ctx, x, y, sizeKm, opts)   (any transform)
 //   prepareRoutes(w, trade) → routes; drawTradeRoutes(ctx, routes, vp, o); hitRoute(routes, x, y, Rpx, s)
-//   MODE_STYLE                                          per FAF mode: colour, dash, marker kind, label
+//   MODE_STYLE                                          route styles: colour, dash, marker kind, label (commute for trade.json)
 //   routeArc(grid, cellA, cellB, bow) → arc               the trade-route arc geometry (for advisors drawing the same)
 //   drawTradeMarker(ctx, kind, x, y, sizePx)              the medallion marker (screen units)
 import { bucketPx, deviceScale, getSprite, drawSprite } from "./sprites.js";
@@ -26,8 +26,8 @@ const TILE_KM = 300;
 const DIR_COS = [0, 1, 2, 3, 4, 5].map((d) => Math.cos((d * Math.PI) / 3));
 const DIR_SIN = [0, 1, 2, 3, 4, 5].map((d) => Math.sin((d * Math.PI) / 3));
 
-export const ROAD_MIN_RPX = 10; // Interstates and main-line rail from the region view ("mid") in
-export const MAJOR_MIN_RPX = 18; // major highways and secondary rail once hexes are big enough to read them
+export const ROAD_MIN_RPX = 10; // motorways and electrified main lines from the region view ("mid") in
+export const MAJOR_MIN_RPX = 18; // expressways and non-electrified main lines once hexes are big enough to read them
 export const RAIL2_MIN_RPX = 18;
 const DETAIL_RPX = 30; // cobbles, centre dashes, sleepers
 
@@ -94,7 +94,7 @@ function buildPieces(w, links, classes, offsetOf = null) {
 
 /**
  * infrastructure.json → {roads: tiles, rail: tiles, roadLinks: Set, ports, airports, counts}.
- * Road classes: 0 Interstate, 1 major highway. Rail tiers: 0 main, 1 secondary.
+ * Road classes: 0 motorway, 1 expressway. Rail tiers: 0 electrified main line, 1 not electrified.
  */
 export function prepareNetwork(w, infra) {
   const roads = Array.isArray(infra?.roads) ? infra.roads : [];
@@ -132,7 +132,7 @@ export function roadWidths(Rpx) {
   return { inter: clamp(Rpx * 0.095, 1.7, 9), major: clamp(Rpx * 0.06, 1.1, 5.5) };
 }
 
-/** Paved Interstates (stone kerbs, pale paving, cobble joints when close) and dirt-track major highways. */
+/** Paved motorways (stone kerbs, pale paving, cobble joints when close) and dirt-track expressways. */
 export function drawRoads(ctx, net, vp, o) {
   if (!net || o.Rpx < ROAD_MIN_RPX) return;
   const s = vp.s, Rpx = o.Rpx;
@@ -160,7 +160,7 @@ export function drawRoads(ctx, net, vp, o) {
       ctx.setLineDash([]);
     }
   }
-  // Interstates: dark stone kerb, pale paving, then (close) a cobble rhythm and a faint crown line.
+  // motorways: dark stone kerb, pale paving, then (close) a cobble rhythm and a faint crown line.
   ctx.strokeStyle = "rgba(52,40,26,.8)";
   ctx.lineWidth = (inter + 2.2) / s;
   strokeAll(ctx, tiles, 0);
@@ -255,10 +255,10 @@ function inkStroke(g, upx, wPx = 1.1, col = "rgba(28,20,10,.9)") {
 
 // --- ports ----------------------------------------------------------------------------------------------------------
 
-/** 0: 100M+ short tons, 1: 25–100M, 2: under 25M (the research's tonnage tiers). */
+/** Art tier by cargo: 0: 1M+ tonnes a year, 1: 250k–1M, 2: under 250k or unknown. */
 export function portTier(p) {
-  const t = p?.tons;
-  return t == null ? 2 : t >= 1e8 ? 0 : t >= 2.5e7 ? 1 : 2;
+  const t = p?.tonnes;
+  return t == null ? 2 : t >= 1e6 ? 0 : t >= 2.5e5 ? 1 : 2;
 }
 
 /**
@@ -365,13 +365,15 @@ function paintPort(g, upx, tier, river) {
 
 // --- airports -------------------------------------------------------------------------------------------------------
 
-const HUB_ORDER = { L: 0, M: 1, S: 2, N: 3 };
-/** 0 large hub … 3 nonhub, 4 cargo-only (no FAA hub class). */
-export const airportTier = (a) => (a?.hub && HUB_ORDER[a.hub] != null ? HUB_ORDER[a.hub] : 4);
+/** Art tier by passengers a year: 0 5M+ (two runways), 1 1M+, 2 any published figure (terminal), 3 none published. */
+export const airportTier = (a) => {
+  const p = a?.passengers;
+  return p == null ? 3 : p >= 5e6 ? 0 : p >= 1e6 ? 1 : 2;
+};
 
 /**
- * An airfield: a diagonal runway with threshold bars and centre dashes, a terminal and tower for hubs, a hangar for
- * small and cargo fields, a parked plane for large and medium hubs.
+ * An airfield: a diagonal runway with threshold bars and centre dashes, a terminal and tower for tiers 0–2, a hangar
+ * for tier 3 (and the gallery's cargo field, 4), a parked plane for tiers 0–1.
  */
 export function drawAirport(ctx, x, y, size, { tier = 2 } = {}) {
   stamp(ctx, `imp:air:${tier}`, x, y, size, BOX, (g, upx) => paintAirport(g, upx, tier));
@@ -429,7 +431,7 @@ function paintAirport(g, upx, tier) {
     g.moveTo(e * (len - 0.04), yy); g.lineTo(e * (len - 0.15), yy);
   }
   g.stroke();
-  // second runway for large hubs
+  // second runway for tier 0
   if (tier === 0) {
     g.fillStyle = "#55555a";
     g.beginPath();
@@ -480,9 +482,11 @@ function paintAirport(g, upx, tier) {
 
 // --- trade routes ---------------------------------------------------------------------------------------------------
 
-/** Per FAF mode: line colour (saturated, to read on any terrain over a parchment halo), dash pattern (in line widths;
- * null = solid), marker kind and a label. */
+/** Route styles: line colour (saturated, to read on any terrain over a parchment halo), dash pattern (in line widths;
+ * null = solid), marker kind and a label. trade.json routes (commuting) use `commute`; the others are kept for the
+ * art gallery. */
 export const MODE_STYLE = {
+  commute: { color: "#ee8a1e", dash: [2.4, 1.1], marker: "cart", label: "Commuters" },
   truck: { color: "#ee8a1e", dash: [2.4, 1.1], marker: "cart", label: "Truck" },
   rail: { color: "#d2402f", dash: [3.2, 0.9], marker: "rail", label: "Rail" },
   water: { color: "#1f8ad2", dash: [2.4, 1.1], marker: "boat", label: "Water" },
@@ -526,16 +530,17 @@ export function routeArc(grid, ca, cb, bow = 0.16) {
 
 /**
  * trade.json → [{route, a, b, pts: Float64Array [x,y,…] (a sampled arc), path, ends, len, bbox, weight, top, bow, style}],
- * biggest first. Each route is drawn as a gentle arc between its two anchor cities (the ends of trade.json `path`),
- * like a caravan route on a strategy map: arcs keep the 40 routes legible where a road-following drawing would bundle
- * them along the same Interstates. Routes that share an anchor fan out (alternating sides, growing bow by rank) so
- * they leave it as a spray rather than a single wedge. Neither form is data: FAF assigns no route.
+ * biggest first. Each route is drawn as a gentle arc between its two anchor towns (the ends of trade.json `path`),
+ * like a caravan route on a strategy map: arcs keep the routes legible where a road-following drawing would bundle
+ * them along the same motorways. Routes that share an anchor fan out (alternating sides, growing bow by rank) so
+ * they leave it as a spray rather than a single wedge. Neither form is data: the census records no route.
  */
 export function prepareRoutes(w, trade) {
   const { grid } = w;
   const zones = new Map((trade?.zones || []).map((z) => [z.id, z]));
-  const list = [...(trade?.routes || [])].sort((p, q) => (q.value_musd || 0) - (p.value_musd || 0));
-  const vmax = Math.max(1, ...list.map((r) => r.value_musd || 0));
+  const size = (r) => r.commuters || 0;
+  const list = [...(trade?.routes || [])].sort((p, q) => size(q) - size(p));
+  const vmax = Math.max(1, ...list.map(size));
   const seen = new Map(); // anchor cell → routes so far
   const routes = [];
   for (const r of list) {
@@ -551,8 +556,8 @@ export function prepareRoutes(w, trade) {
     const arc = routeArc(grid, ca, cb, bow);
     routes.push({
       route: r, a: za || null, b: zb || null, ...arc, bow,
-      weight: Math.sqrt((r.value_musd || 0) / vmax), top: routes.length < TOP_ROUTES,
-      style: MODE_STYLE[r.top_mode] || MODE_STYLE.other,
+      weight: Math.sqrt(size(r) / vmax), top: routes.length < TOP_ROUTES,
+      style: MODE_STYLE.commute,
     });
   }
   return routes;

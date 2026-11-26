@@ -123,17 +123,6 @@ class CheckTest(unittest.TestCase):
         self.assertIn("resources.json", notes)
         self.assertIn("counties.json", notes)
 
-    def test_oil_summary_value_is_null(self):
-        web, interim = dataset()
-        res = web["resources.json"]
-        res["types"].append({**res["types"][0], "id": "oil", "unit": "km² play area"})
-        res["items"].append({**res["items"][0], "type": "oil", "value": 5000})
-        res["summary"]["national"]["oil"] = {"count": 1, "value": None, "unit": "km² play area"}
-        res["summary"]["states"]["AL"]["oil"] = {"count": 1, "value": None, "unit": "km² play area"}
-        self.assertFalse(self.run_check(web, interim).failed)
-        res["summary"]["national"]["oil"]["value"] = 5000
-        self.assertTrue(self.run_check(web, interim).failed)
-
     def test_missing_required_fails(self):
         web, interim = dataset()
         web["states.json"] = None

@@ -68,6 +68,38 @@ def ring_area_km2(pts: list[tuple[float, float]]) -> float:
     return abs(a) / 2
 
 
+def stitch(parts: list[list[tuple[float, float]]]) -> list[list[tuple[float, float]]]:
+    """Join open member ways of a multipolygon into closed rings by matching endpoints (greedy)."""
+    rings, todo = [], [list(p) for p in parts if len(p) >= 2]
+    while todo:
+        ring = todo.pop(0)
+        grown = True
+        while ring[0] != ring[-1] and grown:
+            grown = False
+            for i, p in enumerate(todo):
+                if p[0] == ring[-1]:
+                    ring += p[1:]
+                elif p[-1] == ring[-1]:
+                    ring += p[::-1][1:]
+                elif p[-1] == ring[0]:
+                    ring = p + ring[1:]
+                elif p[0] == ring[0]:
+                    ring = p[::-1] + ring[1:]
+                else:
+                    continue
+                todo.pop(i)
+                grown = True
+                break
+        if ring[0] == ring[-1] and len(ring) >= 4:
+            rings.append(ring[:-1])
+    return rings
+
+
+if __name__ == "__main__":  # self-check: two halves of a unit square stitch into one 1×1 ring
+    sq = stitch([[(0, 0), (1, 0), (1, 1)], [(1, 1), (0, 1), (0, 0)]])
+    assert len(sq) == 1 and len(sq[0]) == 4, sq
+
+
 class OsmResources(Source):
     info = SourceInfo(
         id="osm_resources",
@@ -82,8 +114,8 @@ class OsmResources(Source):
     )
     QUERIES = {
         "plants": ('nwr["power"="plant"](area.hu);out center tags;', "plants.json"),
-        "mines": ('way["landuse"="quarry"](area.hu);out geom tags;', "mines.json"),
-        "mines_rel": ('(relation["landuse"="quarry"](area.hu);nwr["industrial"="mine"](area.hu););out geom tags;', "mines_rel.json"),
+        "mines": ('way["landuse"="quarry"](area.hu);out geom;', "mines.json"),
+        "mines_rel": ('(relation["landuse"="quarry"](area.hu);nwr["industrial"="mine"](area.hu););out geom;', "mines_rel_v2.json"),
         "wells": ('nwr["man_made"="petroleum_well"](area.hu);out center tags;', "wells.json"),
     }
 
@@ -103,7 +135,7 @@ class OsmResources(Source):
                                "source": t.get("plant:source"), "mw": mw(t.get("plant:output:electricity")),
                                "operator": t.get("operator"), "start": t.get("start_date"),
                                "lon": round(c["lon"], 5), "lat": round(c["lat"], 5)})
-        mines = load(self.raw_dir / "mines.json")[0] + load(self.raw_dir / "mines_rel.json")[0]
+        mines = load(self.raw_dir / "mines.json")[0] + load(self.raw_dir / "mines_rel_v2.json")[0]
         out_mines = []
         for e in mines:
             t = e.get("tags", {})
@@ -111,9 +143,10 @@ class OsmResources(Source):
                 ring = [(p["lon"], p["lat"]) for p in e["geometry"]]
                 area = ring_area_km2(ring)
             elif e["type"] == "relation":
-                area = sum(ring_area_km2([(p["lon"], p["lat"]) for p in m.get("geometry", [])])
-                           for m in e.get("members", []) if m.get("role") == "outer")
-                ring = [(p["lon"], p["lat"]) for m in e.get("members", []) if m.get("role") == "outer" for p in m.get("geometry", [])]
+                rings = stitch([[(p["lon"], p["lat"]) for p in m.get("geometry", [])]
+                                for m in e.get("members", []) if m.get("role") == "outer"])
+                area = sum(ring_area_km2(r) for r in rings)
+                ring = [p for r in rings for p in r]
             else:
                 continue
             if not ring:
