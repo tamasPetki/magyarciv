@@ -10,12 +10,13 @@ export function compact(n) {
 
 // Money is Hungarian forints (the "usd" unit key is kept from upstream).
 export const money = (n) => (n == null ? "–" : compact(n) + " Ft");
+export const euros = (n) => (n == null ? "–" : "€" + compact(n));
 export const dollars = (n) => (n == null ? "–" : Math.round(n).toLocaleString("en-US") + " Ft");
 export const int = (n) => (n == null ? "–" : Math.round(n).toLocaleString("en-US"));
 export const pct = (x, d = 1) => (x == null ? "–" : (x * 100).toFixed(d) + "%");
 
 export function yieldValue(y, v) {
-  return y.unit === "usd" ? money(v) : compact(v);
+  return y.unit === "usd" ? money(v) : y.unit === "eur" ? euros(v) : compact(v);
 }
 
 export function popShort(n) {

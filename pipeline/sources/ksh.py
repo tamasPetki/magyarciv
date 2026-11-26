@@ -152,6 +152,12 @@ INDICATORS = {
     "TYWQ002": (2024, "Taxable personal income per resident", "thousand HUF / resident / year"),
     "TYWN005": (2025, "Average gross monthly wage (full-time, by residence)", "HUF / month"),
     "TYWP001": (2024, "Active enterprises per 1,000 residents", "per 1,000"),
+    "TYWP007": (2024, "Share of active enterprises in agriculture", "%"),
+    "TYWP008": (2024, "Share of active enterprises in industry", "%"),
+    "TYWP009": (2024, "Share of active enterprises in construction", "%"),
+    "TYWP010": (2024, "Share of active enterprises in trade", "%"),
+    "TYWP011": (2024, "Share of active enterprises in professional & scientific activities", "%"),
+    "TYWP012": (2024, "Share of active enterprises in real estate", "%"),
     "TYWR001": (2025, "Passenger cars per 1,000 residents", "per 1,000"),
     "TYWM202": (2020, "Vineyards' share of farmland", "%"),
     "TYWM503": (2020, "Agricultural standard output", "thousand EUR"),
@@ -219,6 +225,10 @@ class KshCensus(Source):
             "settlements": (f"{CENSUS}/dataflows/WBS003/{v}/d/TIME_PERIOD,TERUL_GEO5,TEL_SZ_ADAT", f"{v}/WBS003.json"),
             "industry": (f"{CENSUS}/dataflows/WBS016/{v}/d/TIME_PERIOD:2022,TERUL_GEO3,TERUL_TELTIP2,NEME_SEX:TOTAL,"
                          "KEV_AGE_FOGL_MUNK:TOTAL,MUNKKOD_IND2,BISKV15_V1:TOTAL", f"{v}/WBS016.json"),
+            "occupation": (f"{CENSUS}/dataflows/WBS014/{v}/d/TIME_PERIOD:2022,TERUL_GEO3,TERUL_TELTIP2,NEME_SEX:TOTAL,"
+                           "KEV_AGE_FOGL_MUNK:TOTAL,FOGLKOD_OCC1,FMIN_SIE2:TOTAL,BISKV15_V1:TOTAL", f"{v}/WBS014.json"),
+            "commute": (f"{CENSUS}/dataflows/WBS026/{v}/d/TIME_PERIOD11:2022,TERUL_GEO5_FOGL,"
+                        "FOGL_JEL:0_ING_T+1_ING_T+2_ING_T+3_ING_T+4_ING_T", f"{v}/WBS026.json"),
         }
 
     def fetch(self, force=False):
@@ -240,9 +250,17 @@ class KshCensus(Source):
         for o in json.loads((self.raw_dir / files["industry"][1]).read_text("utf-8")):
             key = f"{o['TERUL_GEO3']}|{o['TERUL_TELTIP2']}"
             ind.setdefault(key, {})[o["MUNKKOD_IND2"]] = None if o["OBS_VALUE"] is None else float(o["OBS_VALUE"])
-        print(f"    {len(sett.get('2022', {}))} areas in 2022; {len(ind)} county × settlement-type industry rows")
+        occ: dict[str, dict] = {}  # "HU211|MJV" → FEOR main group (OC0..OC9) → employed
+        for o in json.loads((self.raw_dir / files["occupation"][1]).read_text("utf-8")):
+            key = f"{o['TERUL_GEO3']}|{o['TERUL_TELTIP2']}"
+            occ.setdefault(key, {})[o["FOGLKOD_OCC1"]] = None if o["OBS_VALUE"] is None else float(o["OBS_VALUE"])
+        com: dict[str, dict] = {}  # settlement code → commuting indicator → people
+        for o in json.loads((self.raw_dir / files["commute"][1]).read_text("utf-8")):
+            com.setdefault(o["TERUL_GEO5_FOGL"], {})[o["FOGL_JEL"]] = None if o["OBS_VALUE"] is None else float(o["OBS_VALUE"])
+        print(f"    {len(sett.get('2022', {}))} areas in 2022; {len(ind)} industry, {len(occ)} occupation rows; "
+              f"{len(com)} commuting areas")
         return {"vintage": f"Census 2022 (KSH API {v})", "_files": [n for _, n in files.values()],
-                "settlements": sett, "industry": ind}
+                "settlements": sett, "industry": ind, "occupation": occ, "commute": com}
 
 
 # ---------------------------------------------------------------------------------------------- county GDP

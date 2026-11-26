@@ -17,5 +17,5 @@ function rollover(n, fmt) {
 
 export const compact = (n) => rollover(n, baseCompact);
 export const money = (n) => (n == null ? "–" : compact(n) + " Ft");
-export const yieldValue = (y, v) => (y.unit === "usd" ? money(v) : compact(v));
+export const yieldValue = (y, v) => (y.unit === "usd" ? money(v) : y.unit === "eur" ? "€" + compact(v) : compact(v));
 export const popShort = (n) => rollover(n, basePopShort);

@@ -8,8 +8,8 @@ import { hasIcon } from "../icons.js";
 import { icon, glyph } from "./icon.js";
 import { DISTRICT_ICON } from "./infoPanel.js";
 
-export const METRO_MIN = 250000; // metros in growth / specialisation / per-person rankings
-export const BIG_METRO_MIN = 500000; // metros in the unemployment rankings
+export const METRO_MIN = 10000; // towns in growth / specialisation / per-person rankings (Hungary: towns of 10,000+)
+export const BIG_METRO_MIN = 20000; // towns in the unemployment rankings
 const TOP = 8;
 const GDP_ROWS = 8; // industries shown before "Show all"
 // A related map lens for some reports (shown only when lenses.json has it). These are related measures, not the
@@ -48,6 +48,7 @@ export function count3(n) {
 export function fmtStat(def, v) {
   if (!fin(v)) return "–";
   if (def.unit === "usd") return money(v);
+  if (def.unit === "eur") return "€" + compact(v);
   if (def.unit === "rate") return pct(v);
   return compact(v);
 }
@@ -163,8 +164,7 @@ export function buildReport(key, { nation, states, cities, lenses, lensVintage }
 
   if (key === "population") reportPopulation(rep, n, st, metros);
   else if (key === "unemployment") reportUnemployment(rep, n, st, metros);
-  else if (def.unit === "usd") reportGold(rep, nation, n, st, metros);
-  else reportJobs(rep, def, nation, n, st, metros);
+  else reportYield(rep, def, n, st, metros);
   return rep;
 }
 
@@ -222,6 +222,26 @@ function reportUnemployment(rep, n, st, metros) {
   rep.boards.modes = [
     { id: "abs", label: "Highest", hint, states: rank(st, u, o), metros: rank(metros, u, { ...o, min: BIG_METRO_MIN }) },
     { id: "rel", label: "Lowest", hint, states: rank(st, u, { ...o, asc: true }), metros: rank(metros, u, { ...o, asc: true, min: BIG_METRO_MIN }) },
+  ];
+}
+
+// Every yield (Hungary): its own value, ranked in absolute terms and per resident. The yield's description says
+// exactly what it counts; nothing here mixes in GDP or job counts.
+function reportYield(rep, def, n, st, metros) {
+  const key = def.key;
+  const y = (o) => o.yields?.[key] ?? null;
+  const unit = def.yield?.unit || def.unit;
+  const fmt = unit === "usd" ? money : unit === "eur" ? (v) => "€" + compact(v) : count3;
+  const exact = unit === "usd" ? dollars : unit === "eur" ? (v) => "€" + int(v) : int;
+  const money1 = unit === "usd" || unit === "eur";
+  const per = money1 ? (o) => ratio(y(o), o.population) : (o) => { const r = ratio(y(o), o.population); return r == null ? null : r * 1000; };
+  const perFmt = money1 ? fmt : (v) => `${v.toFixed(v >= 100 ? 0 : 1)} / 1,000`;
+  const pp = per(n);
+  if (pp != null) rep.context.push(money1 ? `${fmt(pp)} per resident` : `${perFmt(pp)} residents`);
+  rep.boards.modes = [
+    { id: "abs", label: "Largest", states: rank(st, y, { fmt, exact }), metros: rank(metros, y, { fmt, exact }) },
+    { id: "rel", label: money1 ? "Per resident" : "Per 1,000 residents", hint: `Towns of ${compact(METRO_MIN)}+ people.`,
+      states: rank(st, per, { fmt: perFmt, exact: null }), metros: rank(metros, per, { fmt: perFmt, exact: null, min: METRO_MIN }) },
   ];
 }
 

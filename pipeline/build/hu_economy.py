@@ -1,23 +1,22 @@
 """The game-concept → Hungarian data mapping, in one place, and the per-settlement economy every builder shares.
 
-Money is Hungarian forints (the "usd" unit key is kept from upstream so the frontend formats it as money; the
-frontend prints it as Ft). Yields:
+Only published figures are used. Money is forints (the "usd" unit key is kept from upstream so the frontend formats
+it as money, printed as Ft); farm output stays in euros, as KSH publishes it. Yields:
 
-* Gold        total taxable personal income (SZJA base per resident × residents), where people live (KSH TIMEA)
-* Food        agricultural standard output, 2020 farm census (KSH TIMEA), converted from EUR at EUR_HUF
-* Production  workers in mining, manufacturing, utilities and construction (census 2022)
-* Science     workers in information & communication and professional, scientific & technical services
+* Gold        total taxable personal income: SZJA base per resident (2024) × residents (KSH TIMEA, Helységnévtár)
+* Food        agricultural standard output, 2020 farm census (KSH TIMEA), in euros
+* Production  active enterprises in industry and construction: enterprises per 1,000 residents × their share (2024)
+* Science     active enterprises in professional, scientific & technical activities, same way
 * Culture     museum and theatre visits (KSH TIMEA)
 
-Census 2022 publishes workers by industry only by county × settlement type (Budapest, cities with county rights,
-other towns, villages). A settlement's jobs = its employed residents × that county-and-type industry mix.
+Jobs by industry: census 2022 publishes them only by county × settlement type (Budapest, cities with county rights,
+other towns, villages). A town gets them only when it is alone in its county-and-type group, so the figures are its
+own; otherwise they stay null. Counties and the nation use their own published totals.
 """
 
 from __future__ import annotations
 
 from ..core.store import load_interim
-
-EUR_HUF = 400.0  # 2020 farm-census output (EUR) → HUF, round 2020–2024 average; stated in the Food description
 
 # county KSH code → NUTS-3 code used by the census
 NUTS3 = {
@@ -49,22 +48,22 @@ INDUSTRIES = {
 }
 
 YIELDS = [
-    {"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f", "unit": "usd",
+    {"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f", "unit": "eur",
      "industries": [],
-     "description": f"Agricultural standard output of the farms registered in the settlement (2020 farm census, "
-                    f"KSH TIMEA TYWM503), converted from euros at {EUR_HUF:g} Ft/€."},
+     "description": "Agricultural standard output of the farms registered in the settlement, in euros (2020 farm "
+                    "census, KSH TIMEA TYWM503)."},
     {"key": "production", "icon": "y-production", "emoji": "⚙️", "label": "Production", "color": "#d9823b",
-     "unit": "workers", "industries": ["manufacturing", "construction", "mining", "utilities"],
-     "description": "Workers in manufacturing, construction, mining, energy and water, counted where they live "
-                    "(census 2022; the industry mix is the county's for the settlement's type)."},
+     "unit": "enterprises", "industries": [],
+     "description": "Active enterprises in industry and construction, 2024: KSH's enterprises per 1,000 residents "
+                    "(TYWP001) × their industry + construction share (TYWP008 + TYWP009) × residents."},
     {"key": "gold", "icon": "y-gold", "emoji": "💰", "label": "Gold", "color": "#f2c94c", "unit": "usd",
      "industries": [],
      "description": "Total taxable personal income in a year: the personal income tax base per resident (2024, "
                     "KSH TIMEA TYWQ002) × residents (Helységnévtár 2026). Counted where people live, not where they work."},
-    {"key": "science", "icon": "y-science", "emoji": "🔬", "label": "Science", "color": "#4fa3e0", "unit": "workers",
-     "industries": ["information", "professional"],
-     "description": "Workers in information & communication and in professional, scientific & technical services, "
-                    "counted where they live (census 2022; county mix for the settlement's type)."},
+    {"key": "science", "icon": "y-science", "emoji": "🔬", "label": "Science", "color": "#4fa3e0", "unit": "enterprises",
+     "industries": [],
+     "description": "Active enterprises in professional, scientific & technical activities, 2024: KSH's enterprises "
+                    "per 1,000 residents (TYWP001) × their share (TYWP011) × residents."},
     {"key": "culture", "icon": "y-culture", "emoji": "🎭", "label": "Culture", "color": "#b07ce0", "unit": "visits",
      "industries": [],
      "description": "Museum visits plus theatre visits in 2024 (KSH TIMEA TYWL008 + TYWL009), where the venue is."},
@@ -105,6 +104,11 @@ def load_economy() -> dict:
         return None if any(v is None for v in vals) else sum(vals)
 
     districts = [s["code"] for s in hnt if s["status"] == "fővárosi kerület"]
+    group_size: dict = {}
+    for s in hnt:
+        if s["status"] != "fővárosi kerület":
+            k = ("01" if s["code"] == "13578" else megye_fips[s["megye"]], settlement_type(s["status"]))
+            group_size[k] = group_size.get(k, 0) + 1
     rows = {}
     for s in hnt:
         if s["status"] == "fővárosi kerület":
@@ -118,31 +122,32 @@ def load_economy() -> dict:
             m, f = census_sum(t, members, "M"), census_sum(t, members, "F")
             pop[y] = None if m is None or f is None else m + f
         emp = census_sum(c22, members, "EMP")
-        mix = industry.get(f"{NUTS3[fips]}|{typ}") or industry.get(f"{NUTS3[fips]}|HU")
-        jobs = {}
-        for key, (secs, _) in INDUSTRIES.items():
-            part = [mix.get(sec) for sec in secs]
-            jobs[key] = (None if emp is None or not mix.get("EMP") or any(p is None for p in part)
-                         else round(emp * sum(part) / mix["EMP"]))
+        # the published county-and-type figures are this town's own only when it is alone in that group
+        mix = industry.get(f"{NUTS3[fips]}|{typ}") if group_size[(fips, typ)] == 1 else None
+        jobs = jobs_of(mix)
         income = tv(code, "TYWQ002")
         farm = tv(code, "TYWM503")
         culture = [tv(code, "TYWL008"), tv(code, "TYWL009")]
+        firms = tv(code, "TYWP001")
 
-        def total(keys):
-            v = [jobs[k] for k in keys]
-            return None if any(x is None for x in v) else sum(v)
+        def enterprises(*shares):
+            v = [tv(code, k) for k in shares]
+            if firms is None or not s["population"] or any(x is None for x in v):
+                return None
+            return round(firms * s["population"] / 1000 * sum(v) / 100)
 
         rows[code] = {
             "code": code, "name": s["name"], "status": s["status"], "type": typ, "fips": fips,
             "members": members, "population": s["population"] or None, "area_km2": s["area_km2"],
+            "own_census_group": mix is not None,  # its county-and-type census rows are its own figures
             "employed": emp, "unemployed": census_sum(c22, members, "UNE"), "census_pop": pop,
             "jobs": jobs,
             "income_per_capita": None if income is None else income * 1000,
             "yields": {
-                "food": None if farm is None else farm * 1000 * EUR_HUF,
-                "production": total(YIELDS[1]["industries"]),
+                "food": None if farm is None else farm * 1000,
+                "production": enterprises("TYWP008", "TYWP009"),
                 "gold": None if income is None or not s["population"] else income * 1000 * s["population"],
-                "science": total(YIELDS[3]["industries"]),
+                "science": enterprises("TYWP011"),
                 "culture": None if all(v is None for v in culture) else sum(v or 0 for v in culture),
             },
             "census": {k: census_sum(c22, members, k) for k in (
@@ -153,8 +158,18 @@ def load_economy() -> dict:
     return {"settlements": rows, "industry": industry, "census_year": 2022}
 
 
-def sum_rows(rows: list[dict]) -> dict:
-    """Economic totals of several settlements (a county, the nation), same keys as a settlement row."""
+def jobs_of(mix: dict | None) -> dict:
+    """Industry jobs from a published census row ({section: employed}); null where a section is missing."""
+    out = {}
+    for key, (secs, _) in INDUSTRIES.items():
+        part = [None if mix is None else mix.get(sec) for sec in secs]
+        out[key] = None if any(p is None for p in part) else round(sum(part))
+    return out
+
+
+def sum_rows(rows: list[dict], mix: dict | None = None) -> dict:
+    """Totals of several settlements (a county, the nation), same keys as a settlement row. Jobs come from the
+    area's own published census row (`mix`), never from summing towns."""
     def add(vals):
         vals = [v for v in vals if v is not None]
         return sum(vals) if vals else None
@@ -166,7 +181,7 @@ def sum_rows(rows: list[dict]) -> dict:
         "employed": add(r["employed"] for r in rows),
         "unemployed": add(r["unemployed"] for r in rows),
         "census_pop": {y: add(r["census_pop"][y] for r in rows) for y in ("2001", "2011", "2022")},
-        "jobs": {k: add(r["jobs"][k] for r in rows) for k in INDUSTRIES},
+        "jobs": jobs_of(mix),
         "yields": {y["key"]: add(r["yields"][y["key"]] for r in rows) for y in YIELDS},
         "income_per_capita": gold / pop if gold and pop else None,
     }

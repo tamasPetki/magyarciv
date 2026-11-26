@@ -14,7 +14,7 @@ from collections import Counter
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, write_web
-from .hu_economy import INDUSTRIES, YIELDS, load_economy, panel, sum_rows
+from .hu_economy import INDUSTRIES, NUTS3, YIELDS, load_economy, panel, sum_rows
 
 REQUIRES = ["_world", "ksh_hnt", "wikidata_coords", "ksh_census", "ksh_timea", "ksh_gdp"]
 PRODUCES = ["cities.json", "nation.json", "states.json"]
@@ -134,7 +134,7 @@ def build() -> None:
     pct = world["pct"]
     states = []
     for k, fips in enumerate(state_fips):
-        tot = sum_rows([r for r in rows.values() if r["fips"] == fips])
+        tot = sum_rows([r for r in rows.values() if r["fips"] == fips], eco["industry"].get(f"{NUTS3[fips]}|HU"))
         cells = [i for i, o in enumerate(owner) if o == k]
         land_cells = [i for i in cells if world["cover"][i] > 0]
         xs = [grid.center(*grid.col_row(i)) for i in cells]
@@ -155,7 +155,7 @@ def build() -> None:
     write_web("states.json", states)
 
     # --- nation ----------------------------------------------------------------------------------
-    nat = panel(sum_rows(list(rows.values())))
+    nat = panel(sum_rows(list(rows.values()), eco["industry"].get("HU|HU")))
     nat["gdp"] = gdp["gdp_huf"].get("Ország összesen")
     nat["gdp_year"] = gdp["year"]
     write_web("nation.json", {

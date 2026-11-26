@@ -8,6 +8,18 @@
 A fork of **[usaciv](https://karpathy.ai/usaciv/) by Andrej Karpathy** (MIT), which draws the United States this
 way. The renderer and app are his; this fork swaps the data pipeline for Hungarian public data.
 
+## Just for fun
+
+This is a hobby project made for fun: a playful way to browse public statistics, not a game, not an analysis and not
+an official publication. *Csak szórakozásból készült, semmi komoly.*
+
+**Disclaimer / Felelősségkizárás.** Provided "as is", without warranty of any kind (see the MIT licence). The author
+accepts no responsibility or liability for the content, its accuracy or completeness, or any use of it. Every
+number comes from the published public sources listed below; where a figure is not published, the map leaves it
+empty instead of estimating it. For decisions, use the original sources (KSH etc.). *A szerző semmilyen felelősséget
+nem vállal a tartalomért, annak pontosságáért vagy bármilyen felhasználásáért. Minden adat a lent felsorolt nyilvános
+forrásokból származik.*
+
 ## What's in it
 
 - **The map.** 3,953 hexes of 3 km (radius) over Hungary: relief from NOAA ETOPO1, land cover from ESA WorldCover
@@ -19,9 +31,9 @@ way. The renderer and app are his; this fork swaps the data pipeline for Hungari
 | Yield | Real measure | Source |
 |---|---|---|
 | Gold | total taxable personal income (SZJA base per resident × residents), 2024 | KSH TIMEA |
-| Food | agricultural standard output, 2020 farm census | KSH TIMEA |
-| Production | workers in industry, energy and construction | Census 2022 |
-| Science | workers in ICT and professional, scientific & technical services | Census 2022 |
+| Food | agricultural standard output (euros), 2020 farm census | KSH TIMEA |
+| Production | active enterprises in industry and construction, 2024 | KSH TIMEA |
+| Science | active enterprises in professional, scientific & technical activities, 2024 | KSH TIMEA |
 | Culture | museum + theatre visits, 2024 | KSH TIMEA |
 
 - **16 lenses**: population density, change 2011–2022, aged 65+, taxable income, wages, unemployment, enterprises,
@@ -30,9 +42,10 @@ way. The renderer and app are his; this fork swaps the data pipeline for Hungari
 
 ### Reading the map honestly
 
-- Census 2022 publishes jobs by industry only per county × settlement type (Budapest, cities with county rights,
-  other towns, villages). A town's jobs are its employed residents × that mix, so towns of the same type in the
-  same county share an industry profile.
+- Census 2022 publishes jobs by industry and occupations only per county × settlement type (Budapest, cities with
+  county rights, other towns, villages). A town shows them only when it is alone in its group (Budapest and most
+  cities with county rights); other towns leave them empty rather than borrow the county's mix.
+- Enterprise counts are KSH's published rate per 1,000 residents × the published sector share × residents.
 - Hungary has no settlement-level GDP. Gold is taxable income where people live; county and national GDP (KSH
   STADAT) appear on the county and nation panels.
 - Settlement outlines come from OpenStreetMap via geoBoundaries and are imperfect; each hex sample takes the

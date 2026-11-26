@@ -32,6 +32,9 @@ export function initPedia(data) {
       Terrain comes from elevation samples and ESA WorldCover land cover inside each hex.</p>
       <p><b>Cities</b> are all ${data.cities.length} settlements with town status or higher (Budapest, the cities with county rights and the towns), placed at their
       Wikidata coordinate. Their numbers cover the settlement itself (Budapest: all 23 districts).</p>
+      <p><b>Just for fun.</b> A hobby project, not an official publication. Provided as is, without warranty; the
+      author accepts no responsibility for the content or its use. Every number is from the published sources listed
+      under <i>Sources</i>; where a figure is not published, the map leaves it empty.</p>
       <p>Built on <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> by Andrej Karpathy (MIT licence), with Hungarian data from KSH, Wikidata, ESA, NOAA, Natural Earth and OpenStreetMap.</p>
       <h4>Controls</h4>
       <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a city or a state to open it ·
