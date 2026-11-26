@@ -59,7 +59,8 @@ YIELDS = [
     {"key": "gold", "icon": "y-gold", "emoji": "💰", "label": "Gold", "color": "#f2c94c", "unit": "usd",
      "industries": [],
      "description": "Total taxable personal income in a year: the personal income tax base per resident (2024, "
-                    "KSH TIMEA TYWQ002) × residents (Helységnévtár 2026). Counted where people live, not where they work."},
+                    "KSH TIMEA TYWQ002) × residents (Helységnévtár 2026). Counted where people live, not where they work. "
+                    "Income taxed abroad (e.g. cross-border commuters to Austria) is not in the Hungarian tax base."},
     {"key": "science", "icon": "y-science", "emoji": "🔬", "label": "Science", "color": "#4fa3e0", "unit": "enterprises",
      "industries": [],
      "description": "Active enterprises in professional, scientific & technical activities, 2024: KSH's enterprises "

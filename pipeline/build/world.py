@@ -29,10 +29,10 @@ LAND, OCEAN, COAST, LAKE = range(4)
 TIDAL_SEA_SHARE = 0.5  # share of ETOPO samples below 0 m that keeps a sea-centred hex as water
 COAST_DEPTH_M = -200
 WATER_TABLE = [
-    {"id": LAND, "name": "Land", "rule": "At least 4 of the hex's 7 sample points (centre + 6) fall on geoBoundaries county or Natural Earth country outlines, unless the centre is sea and the ETOPO1 mean is at or below sea level, or at least half its ETOPO1 samples are (tidal bays such as the Chesapeake stay water)."},
-    {"id": OCEAN, "name": "Ocean", "color": "#1b4266", "rule": "Sea deeper than 200 m and not next to land."},
-    {"id": COAST, "name": "Coast", "color": "#2d6d97", "rule": "Sea next to a land hex, or shallower than 200 m (ETOPO1 mean)."},
-    {"id": LAKE, "name": "Lake", "color": "#3a80b0", "rule": "Water hex (most of its 7 sample points off land) with Natural Earth 1:50m lake points that outnumber sea points, or above sea level."},
+    {"id": LAND, "name": "Land", "rule": "At least 4 of the hex's 7 sample points (centre + 6) fall on land: Hungary's county outlines or a neighbouring country (Natural Earth)."},
+    {"id": OCEAN, "name": "Ocean", "color": "#1b4266", "rule": "Not used: Hungary is landlocked."},
+    {"id": COAST, "name": "Coast", "color": "#2d6d97", "rule": "Not used: Hungary is landlocked."},
+    {"id": LAKE, "name": "Lake", "color": "#3a80b0", "rule": "Most of the hex's 7 sample points fall in a Natural Earth 1:10m lake (Balaton, Velence, Tisza-tó, Fertő)."},
 ]
 
 WATER_NOTE = (
@@ -63,18 +63,18 @@ RELIEF_NOTE = (
 
 URBAN_MIN_PCT = 30
 # id, key, name, colour, NLCD codes, rule. Ids are fixed by docs/DATA_CONTRACTS.md.
-COVER = [
-    (1, "forest_deciduous", "Deciduous forest", "#4f7a35", [41], "Forest (41+42+43) is the largest group and deciduous (41) the largest forest type."),
-    (2, "forest_evergreen", "Conifer forest", "#2f5a3a", [42], "Forest is the largest group and evergreen (42) the largest forest type."),
-    (3, "forest_mixed", "Mixed forest", "#43703f", [43], "Forest is the largest group and mixed (43) the largest forest type."),
-    (4, "scrub", "Scrub & desert", "#c9b07a", [52], "Shrub/scrub (52) is the largest group: deserts, chaparral, sagebrush."),
-    (5, "grassland", "Grassland", "#a9b35a", [71, 21], "Grassland/herbaceous (71) plus developed open space (21: lawns, parks) is the largest group."),
-    (6, "pasture", "Pasture", "#8fb04e", [81], "Pasture/hay (81) is the largest group."),
-    (7, "cropland", "Cropland", "#c2b84e", [82], "Cultivated crops (82) is the largest group."),
-    (8, "wetland", "Wetland", "#4f8a6e", [90, 95], "Woody (90) plus emergent herbaceous (95) wetlands is the largest group."),
-    (9, "urban", "Urban", "#8a8378", [22, 23, 24], f"Developed low/medium/high intensity (22+23+24) is ≥ {URBAN_MIN_PCT}% of the hex's land, whatever else is there."),
-    (10, "barren", "Barren", "#bfae95", [31], "Barren land (31: rock, sand, playa) is the largest group."),
-    (11, "ice", "Ice & snow", "#e8eef2", [12], "Perennial ice/snow (12) is the largest group."),
+COVER = [  # (id, key, name, colour, NLCD-equivalent codes, rule); WorldCover classes are read as these codes
+    (1, "forest_deciduous", "Tree cover", "#4f7a35", [41], "WorldCover tree cover is the largest group (forests, plus orchards, parks and tree lines)."),
+    (2, "forest_evergreen", "Conifer forest", "#2f5a3a", [42], "Not used: WorldCover does not split tree cover into forest types."),
+    (3, "forest_mixed", "Mixed forest", "#43703f", [43], "Not used: WorldCover does not split tree cover into forest types."),
+    (4, "scrub", "Shrubland", "#c9b07a", [52], "WorldCover shrubland is the largest group (rare in Hungary)."),
+    (5, "grassland", "Grassland", "#a9b35a", [71, 21], "WorldCover grassland (meadows, pastures, puszta) is the largest group."),
+    (6, "pasture", "Pasture", "#8fb04e", [81], "Not used: WorldCover has no pasture class (grazed land counts as grassland)."),
+    (7, "cropland", "Cropland", "#c2b84e", [82], "WorldCover cropland is the largest group."),
+    (8, "wetland", "Wetland", "#4f8a6e", [90, 95], "WorldCover herbaceous wetland (reeds, marsh) is the largest group."),
+    (9, "urban", "Built-up", "#8a8378", [22, 23, 24], f"WorldCover built-up (buildings and paved surfaces) is ≥ {URBAN_MIN_PCT}% of the hex's land, whatever else is there."),
+    (10, "barren", "Bare land", "#bfae95", [31], "WorldCover bare or sparse vegetation is the largest group."),
+    (11, "ice", "Ice & snow", "#e8eef2", [12], "Not used: there is no permanent snow in Hungary."),
 ]
 COVER_NOTE = (
     "From ESA WorldCover 2021 (its ~300 m overview), sampled on a lattice of about 400 points inside each Hungarian "
@@ -433,20 +433,20 @@ def build() -> None:
             if nb:
                 smp[0] = Counter(nb).most_common(1)[0][0]
                 borrowed += 1
-    # The hex's county must lie in its owner state (majority ownership can differ from the centre point):
-    # the centre if it does, else the most common in-state sample, else any sample. county_samples keep
-    # every point, so lenses still area-weight across state lines.
+    # Hungary: the hex's settlement is the majority of its 7 samples (the centre breaks ties), and its county is that
+    # settlement's county in the Helységnévtár (Natural Earth's county outlines are pre-1979 in places, e.g. Keszthely).
     county_state = [c["state_fips"] for c in counties]
+    state_idx = {s["fips"]: k for k, s in enumerate(states)}
     off_state = 0
     for i, smp in enumerate(county_samples):
         valid = [k for k in smp if k >= 0]
         if not valid:
             continue
-        same = [k for k in valid if county_state[k] == states[owner[i]]["fips"]]
-        pool = same or valid
-        county[i] = smp[0] if smp[0] in pool else Counter(pool).most_common(1)[0][0]
-        off_state += not same
-    print(f"    {borrowed} US hexes borrowed a neighbour's county; {off_state} have no county in their own state")
+        county[i] = majority(valid, smp[0])
+        k = state_idx[county_state[county[i]]]
+        off_state += k != owner[i]
+        owner[i] = k
+    print(f"    {borrowed} hexes borrowed a neighbour's settlement; {off_state} hexes moved to their settlement's county")
 
     # --- elevation, water depth classes and relief -------------------------------------------------
     elev = [0] * grid.size

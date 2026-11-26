@@ -158,7 +158,7 @@ def build() -> None:
         wonders.append({
             "id": f"np-{p['qid']}", "name": p["name"], "short": p["name"].replace(" Nemzeti Park", ""),
             "kind": "natural", "rule": "national_park",
-            "metrics": {"area_km2": p["area_km2"], "founded": p["founded"], "osm": b["osm"] if b else None},
+            "metrics": {"area_km2": p["area_km2"], "osm": b["osm"] if b else None},
             **locate(*pt), "cells": cells, "curated": False, "wikidata": p["qid"],
         })
 

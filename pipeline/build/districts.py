@@ -32,7 +32,8 @@ SECTORS = [
     ("farmstead", "Farmland", "#6c9a3a", "y-food", ("TYWP007",), "Farm town",
      "Agricultural, forestry and fishing enterprises."),
 ]
-PLANT_MW = 100  # power plants that make an Aqueduct & dam district
+PLANT_MW = 100  # power plants that make a Power station district
+POWER_BADGE_MW = 500  # …and the "Power town" badge
 CATALOG_EXTRA = [
     {"id": "harbor", "name": "Harbor", "color": "#2f7fb8", "icon": "i-transportation", "unit": "tonnes",
      "badge": {"id": "maritime", "label": "Port town"},
@@ -161,7 +162,7 @@ def build() -> None:
             what = "museum and theatre visits per resident" if top["id"] == "theater_square" else "share of enterprises"
             badge = {"id": top["id"], "label": label, "district": top["id"], "basis": "ksh",
                      "text": f"{top['lq']:.1f}× the national {what}"}
-        if badge is None and (fac := [d for d in ds if d["via"] == "facility"]):
+        if badge is None and (fac := [d for d in ds if d["via"] == "facility" and (d["id"] != "aqueduct" or (d["emp"] or 0) >= POWER_BADGE_MW)]):
             top = max(fac, key=lambda d: {"harbor": 0, "aerodrome": 1, "aqueduct": 2}[d["id"]] if d["id"] != "aqueduct" else (d["emp"] or 0) / 100)
             label = {"harbor": "Port town", "aerodrome": "Air hub", "aqueduct": "Power town"}[top["id"]]
             badge = {"id": top["id"], "label": label, "district": top["id"], "basis": "facility", "text": top["reason"]}

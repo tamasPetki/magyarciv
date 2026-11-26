@@ -176,7 +176,7 @@ class KshTimea(Source):
         description="Settlement-level indicators from the KSH spatial statistics portal: "
         + "; ".join(f"{n} ({y})" for n, y in ((v[1], v[0]) for v in INDICATORS.values()))
         + ". Taxable income is the personal income tax base (SZJA-alap) per permanent resident.",
-        used_for=["Gold (taxable income)", "Food (agricultural output)", "Culture (museum and theatre visits)", "Lenses"],
+        used_for=["Gold (taxable income)", "Food (farm output)", "Production and Science (enterprises)", "Culture (museum and theatre visits)", "Lenses"],
     )
 
     def fetch(self, force=False):
@@ -217,7 +217,7 @@ class KshCensus(Source):
         description="Settlement table WBS003 (population, age, education, economic activity, religion, nationality; "
         "2022, 2011, 2001) and county table WBS016 (employed people by industry section and settlement type, 2022). "
         "Values the census suppressed for privacy stay null.",
-        used_for=["Population and growth", "Workers by industry (yields)", "Education, jobs and faith lenses"],
+        used_for=["Population and growth", "Jobs by industry and occupation (counties)", "Citizens, education, commuting, faith and digital-skills lenses"],
     )
 
     def _files(self, v):

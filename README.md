@@ -25,7 +25,7 @@ estimating it. For decisions, use the original sources (KSH etc.).
 ## What's in it
 
 - **The map.** 3,953 hexes of 3 km (radius) over Hungary: relief from NOAA ETOPO1, land cover from ESA WorldCover
-  2021, county borders, Lake Balaton, the Danube, the Tisza and their tributaries (Hungarian names).
+  2021, county borders, Lake Balaton, the Danube, the Tisza and their tributaries.
 - **Cities.** All 348 settlements with town status or higher, placed at their Wikidata coordinate. The City View
   shows population 2001–2022, jobs, unemployment and taxable income.
 - **Yields**, in the strategy-game sense:
@@ -101,7 +101,7 @@ pipeline/
               projection (geo.py), hex grid (hexgrid.py), atomic JSON IO (store.py)
   sources/    one module per data source: fetch() raw files, process() → data/interim/<id>.json
   build/      builders that put the sources onto the hex map → web/data/*.json
-  check.py    validates web/data against docs/DATA_CONTRACTS.md and prints a data-quality report
+  check.py    validates web/data (shapes, plus each builder's own check) and prints a data-quality report
 tests/        unittest suite (standard library only)
 web/
   js/         main.js (app shell), camera, hex grid (mirrors pipeline/core/hexgrid.py),

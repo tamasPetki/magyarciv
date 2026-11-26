@@ -100,8 +100,8 @@ def build() -> None:
             return share(cpop(code), p11) - 1 if p11 and cpop(code) else None
         return share(p["2022"], p["2011"]) - 1 if p["2011"] and p["2022"] else None
 
-    def ind(key):
-        return lambda code: row(code)["indicators"].get(key)
+    def ind(key):  # TIMEA publishes Budapest as one settlement: its districts get no value of their own
+        return lambda code: rows[code]["indicators"].get(key) if code in rows else None
 
     specs = [
         # id, group, name, icon, emoji, format, scale, unit, higher_is, fn, description, note
@@ -113,9 +113,9 @@ def build() -> None:
         ("age", "people", "Aged 65+", "l-age", "👴", "pct", "linear", "share of residents aged 65 or older", "neutral",
          elderly, "Residents aged 65 or older (census 2022).", None),
         ("income", "prosperity", "Taxable income", "l-income", "💵", "usd", "linear", "taxable income per resident, Ft / year",
-         "good", lambda c: row(c)["income_per_capita"],
+         "good", lambda c: rows[c]["income_per_capita"] if c in rows else None,
          "Personal income tax base per permanent resident, 2024 (KSH TIMEA TYWQ002).",
-         "Counted where people live; Budapest districts share Budapest's figure."),
+         "Counted where people live. Budapest is published as one settlement, so its districts show no value."),
         ("wage", "prosperity", "Average wage", "l-income", "💼", "usd", "linear", "gross monthly wage, Ft", "good",
          ind("TYWN005"), "Average gross monthly wage of full-time employees, by residence, 2025 (KSH TIMEA TYWN005).", None),
         ("poverty", "prosperity", "Unemployment", "l-poverty", "📉", "pct", "linear", "unemployed ÷ (employed + unemployed)",
@@ -142,6 +142,9 @@ def build() -> None:
     for lid, group, name, icon, emoji, fmt, scale, unit, higher, fn, desc, note in specs:
         per = [fn(c) for c in codes]
         table[lid] = (per, fmt, unit, higher, name, desc)
+        # on the map, a Budapest district without its own figure shows Budapest's published one
+        bp = fn("13578")
+        per = [bp if v is None and c not in rows else v for v, c in zip(per, codes)]
         values = []
         for smp in samples:
             v = [per[k] for k in smp if k >= 0 and per[k] is not None]
@@ -173,14 +176,16 @@ def build() -> None:
     # land cover from the world builder's shares
     pct = world["pct"]
     owner = world["owner"]
-    for lid, name, key, icon, emoji in (("forest", "Forest", ("forest",), "l-forest", "🌲"),
+    for lid, name, key, icon, emoji in (("forest", "Tree cover", ("forest",), "l-forest", "🌲"),
                                         ("farmland", "Cropland", ("crop", "pasture"), "l-farmland", "🌾"),
                                         ("developed", "Built-up", ("developed",), "l-developed", "🏙️")):
         values = [None if owner[i] < 0 else round(sum(pct[k][i] for k in key) / 100, 2) for i in range(len(owner))]
         lenses.append({"id": lid, "group": "land", "name": name, "icon": icon, "emoji": emoji, "unit": "share of land", "format": "pct",
                        "scale": "linear", "domain": [0, 1], "ramp": ramps.get(lid) or ramps["income"],
                        "higher_is": "neutral", "source": "worldcover",
-                       "description": f"{name} share of the hex's land (ESA WorldCover 2021).", "values": values})
+                       "description": f"{name} share of the hex's land (ESA WorldCover 2021, satellite land cover). "
+                                      + ("Tree cover includes orchards, parks and tree lines, so it runs above the "
+                                         "official forest share (about 21%)." if lid == "forest" else ""), "values": values})
     write_web("lenses.json", {"vintage": "Census 2022 · KSH TIMEA 2024–2025", "groups": GROUPS, "lenses": lenses})
     write_counties(world, codes, hnt, table, [tradition(c) for c in codes])
     print(f"    {len(lenses)} lenses")
@@ -225,7 +230,7 @@ def write_counties(world, codes, hnt, table, traditions) -> None:
                        "source": "ksh_timea" if "TIMEA" in desc else "ksh_census", "description": desc})
     fields += [
         {"key": "faith_tradition", "label": "Largest community", "format": "text", "higher_is": "neutral", "source": "ksh_census", "description": "Largest religious community, or none (census 2022)."},
-        {"key": "forest", "label": "Forest", "format": "pct", "unit": "share of land", "higher_is": "neutral", "source": "worldcover", "description": "Forest share of the land in the settlement's hex samples (ESA WorldCover 2021)."},
+        {"key": "forest", "label": "Tree cover", "format": "pct", "unit": "share of land", "higher_is": "neutral", "source": "worldcover", "description": "Tree-cover share of the land in the settlement's hex samples (ESA WorldCover 2021; includes orchards and parks)."},
         {"key": "crop", "label": "Farmland", "format": "pct", "unit": "share of land", "higher_is": "neutral", "source": "worldcover", "description": "Cropland share of the land in the settlement's hex samples (ESA WorldCover 2021)."},
         {"key": "developed", "label": "Built-up", "format": "pct", "unit": "share of land", "higher_is": "neutral", "source": "worldcover", "description": "Built-up share of the land in the settlement's hex samples (ESA WorldCover 2021)."},
         {"key": "cbsa", "label": "Town", "format": "text", "higher_is": "neutral", "source": "ksh_hnt", "description": "The town (cities.json id) this settlement is, or belongs to (Budapest districts → Budapest)."},

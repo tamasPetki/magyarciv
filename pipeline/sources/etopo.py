@@ -22,7 +22,7 @@ class Etopo(Source):
         license="Public domain (U.S. Government work)",
         description="Land elevation, one sample per arc-minute (about 2 km × 1.3 km). Each hex's relief (flat, hills, mountains, "
         "peaks) comes from the mean and roughness (standard deviation) of the land samples inside it.",
-        used_for=["Relief (hills, mountains)", "Hill-shading", "Ocean depth"],
+        used_for=["Relief (hills, mountains)", "Hill-shading"],
     )
 
     def fetch(self, force=False):

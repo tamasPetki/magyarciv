@@ -46,7 +46,8 @@ COMPONENTS = [
 
 POLICE = re.compile(r"rendőr|rendészeti|\bROKK\b|\bORFK\b|terrorelhárítás", re.I)
 SPORT = re.compile(r"sport|\bRC\b", re.I)
-FORMER = re.compile(r"\b(volt|egykori)\b|használaton kívüli|romjai|hidegháborús", re.I)
+FORMER = re.compile(r"\b(volt|egykori|szovjet)\b|használaton kívüli|romjai|hidegháborús|moszkva|\bMN ?\d|\bBARSZ\b|"
+                    r"lezárt katonai terület|laktanya romj|lovassági laktanya|\bArmCom\b|\bILS\b|marker", re.I)
 CIVIL = re.compile(r"nagykövetség|elnöki rezidencia|Információs Hivatal|Alkotmányvédelmi|Nemzetbiztonsági Szakszolgálat|"
                    r"Nemzetbiztosági Szolgálat Szakértői", re.I)
 DEFENCE_OPERATOR = re.compile(r"^(MH\b|Magyar Honvédség|Honvédelmi Minisztérium)")
@@ -71,8 +72,8 @@ RULES = {
     "tier": (f"Major: at least {MAJOR_KM2:g} km² of mapped military land; base: at least {BASE_KM2:g} km²; else site. "
              f"The air bases listed in Wikidata are at least base (curated)."),
     "air_bases": (f"Items that are an instance of air base (Q695850) in Hungary in Wikidata, joined to the mapped "
-                  f"site within {AIR_MATCH_KM:g} km; one without a mapped outline keeps its Wikidata point and "
-                  f"has no area. Items without a coordinate (a former airfield) are left out."),
+                  f"site within {AIR_MATCH_KM:g} km. One with no mapped military land nearby is left out (Taszár, "
+                  f"closed in 2004–05), as are items without a coordinate."),
     "ranges": (f"Training areas of at least {RANGE_MIN_KM2:g} km², drawn on the hexes at least "
                f"{CELL_COVER:.0%} covered (at least the most covered hex)."),
     "encampment": ("A town gets an Encampment when a major or base site lies in its area or a neighbouring "
@@ -321,9 +322,7 @@ def build() -> None:
                     for k, s in enumerate(sites)), default=None, key=lambda t: (t[0] > AIR_MATCH_KM, t[1], t[0]))
         if best and best[0] <= AIR_MATCH_KM:
             sites[best[2]]["air"] = b
-        else:
-            pt = to_map(bx, by)
-            air_sites.append({"members": [], "area": None, "pt": pt, "cover": Counter(), "air": b, "place": locate(*pt)})
+        # else: an air base with no mapped military land nearby is left out (Taszár: closed in 2004–05, not mapped)
     sites += air_sites
 
     # 6. installations

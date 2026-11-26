@@ -1,5 +1,13 @@
 # Data contracts (v2)
 
+> **magyarciv note.** This is the upstream usaciv contract (written for the United States). magyarciv keeps the same
+> file shapes where it can, with Hungarian meanings: "states" are the 19 counties and Budapest, "counties" are the
+> settlements (Budapest as its 23 districts), cities are the 348 towns, money is forints. Where the Hungarian data
+> differs (yields, resources, infrastructure, trade = commuting, military, wonders, districts, citizens), the builder
+> module in `pipeline/build/` documents the shape it writes and `pipeline check` validates it; sections that describe
+> US sources (ACS, BEA, BLS, FAF, MIRTA, NPS, FEMA…) are kept only as reference. The wonders.json section is current.
+
+
 The pipeline (Python) and the browser (web/js) agree on these files in `web/data/`. Change a contract here first, then on
 both sides. All coordinates are **map km**: Albers equal-area, origin top-left, y **down** (see `pipeline/core/geo.py`).
 Per-cell arrays have length `grid.cols * grid.rows`, with index `row * cols + col` (pointy-top, odd-r layout, see
