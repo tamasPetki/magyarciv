@@ -174,7 +174,7 @@ def build() -> None:
     pct = world["pct"]
     owner = world["owner"]
     for lid, name, key, icon, emoji in (("forest", "Forest", ("forest",), "l-forest", "🌲"),
-                                        ("farmland", "Farmland", ("crop", "pasture"), "l-farmland", "🌾"),
+                                        ("farmland", "Cropland", ("crop", "pasture"), "l-farmland", "🌾"),
                                         ("developed", "Built-up", ("developed",), "l-developed", "🏙️")):
         values = [None if owner[i] < 0 else round(sum(pct[k][i] for k in key) / 100, 2) for i in range(len(owner))]
         lenses.append({"id": lid, "group": "land", "name": name, "icon": icon, "emoji": emoji, "unit": "share of land", "format": "pct",
