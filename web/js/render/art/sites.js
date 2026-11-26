@@ -75,6 +75,12 @@ export const FORT_KINDS = {
 /** military.json component id → a fort kind above. */
 export function fortKind(component) {
   switch (component) {
+    // Hungary (military.json components): air bases as airfields, training areas as star forts, the Danube harbour
+    // as a quay, barracks and other sites as small blockhouses
+    case "air_base": return "air";
+    case "training_area": return "army";
+    case "naval_base": return "navy";
+    case "barracks": return "reserve";
     case "army": return "army";
     case "navy": return "navy";
     case "air_force": return "air";

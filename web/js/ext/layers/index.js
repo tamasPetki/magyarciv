@@ -1,5 +1,5 @@
-// Map-art extension: tile improvements (Interstates and major highways, railroads, ports, airports),
-// military forts and restricted ground, wonders and protected land, and freight trade routes, each as a static layer
+// Map-art extension: tile improvements (motorways and expressways, main rail lines, river ports, airports),
+// military forts and restricted ground, wonders and protected land, and commuting "trade routes", each as a static layer
 // drawn into the cached map (nothing animates; an idle map draws no frames), with a switch in the "Map" menu.
 //
 // Data: infrastructure.json, military.json, wonders.json and trade.json (loaded eagerly by main.js right after the
@@ -11,12 +11,12 @@ import { makeLayers } from "./layers.js";
 import { tips } from "./tips.js";
 
 const TOGGLES = [
-  { id: "roads", label: "Roads", icon: "t-road", def: true, title: "Interstates and major highways (Natural Earth, as map art)", layers: ["roads"] },
-  { id: "rail", label: "Railroads", icon: "t-rail", def: true, title: "Main and secondary rail lines (Natural Earth, as map art)", layers: ["rail"] },
-  { id: "hubs", label: "Ports & airports", icon: "d-harbor", def: true, title: "USACE principal ports by tonnage, FAA primary and cargo airports", layers: ["hubs"] },
-  { id: "military", label: "Military", icon: "m-army", def: true, title: "DoD installations as forts, the largest ranges as restricted ground", layers: ["forts", "restricted", "plates"] },
-  { id: "wonders", label: "Wonders", icon: "w-landmark", def: true, title: "Most-visited parks, top research universities and curated landmarks", layers: ["wonders", "protected", "plates"] },
-  { id: "trade", label: "Trade routes", icon: "t-trade", def: false, title: "The largest commuting flows between towns (census 2022)", layers: ["trade"] },
+  { id: "roads", label: "Roads", icon: "t-road", def: true, title: "Motorways and expressways (OpenStreetMap)", layers: ["roads"] },
+  { id: "rail", label: "Railroads", icon: "t-rail", def: true, title: "Main rail lines, electrified or not (OpenStreetMap)", layers: ["rail"] },
+  { id: "hubs", label: "Ports & airports", icon: "d-harbor", def: true, title: "Danube ports with published cargo (KSH) and civil airports (Eurostat passengers)", layers: ["hubs"] },
+  { id: "military", label: "Military", icon: "m-army", def: true, title: "Military sites mapped in OpenStreetMap as forts, the largest training areas as restricted ground", layers: ["forts", "restricted", "plates"] },
+  { id: "wonders", label: "Wonders", icon: "w-landmark", def: true, title: "World Heritage Sites, national parks, the largest universities and the best-documented landmarks", layers: ["wonders", "protected", "plates"] },
+  { id: "trade", label: "Trade routes", icon: "t-trade", def: false, title: "The largest commuting flows between counties (census 2022)", layers: ["trade"] },
 ];
 
 export function install(app) {

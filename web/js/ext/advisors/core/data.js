@@ -338,39 +338,25 @@ export async function extendData(data, names) {
 function extendMilitary(data, mil) {
   const { states, metros } = data.levels;
   const v = mil.vintage || {};
-  const instBy = (k) => {
-    const m = new Map();
-    for (const it of mil.installations || []) if (it[k]) m.set(it[k], (m.get(it[k]) || 0) + 1);
-    return m;
-  };
-  const byState = instBy("state"), byMetro = instBy("cbsa");
-  const src = { personnel: "dmdc_personnel", spending: "oldcc_spending" };
+  const byTown = new Map();
+  for (const it of mil.installations || []) if (it.town) byTown.set(it.town, (byTown.get(it.town) || 0) + 1);
+  const what = `Military sites mapped in OpenStreetMap (${v.installations || "OpenStreetMap"}), outlines of one site merged; by the settlement holding most of each site.`;
   states.addFields([
-    F4("mil_active", "Active-duty troops", "int", { unit: "people, by duty county", source: src.personnel, group: "Military", description: `Active-duty personnel of all services incl. Coast Guard, by duty county (${v.personnel || "DMDC"}). Excludes most deployed and temporary-duty personnel.` }),
-    F4("mil_guard_reserve", "Guard & Reserve", "int", { unit: "people", source: src.personnel, group: "Military", description: `National Guard and Reserve members by county (${v.personnel || "DMDC"}).` }),
-    F4("mil_civilian", "DoD civilians", "int", { unit: "people", source: src.personnel, group: "Military", description: `Civilian Defense Department employees by duty county (${v.personnel || "DMDC"}).` }),
-    F4("def_spending", "Defense spending", "money", { unit: "$ per year", source: src.spending, group: "Military", description: `Defense contracts, grants and payroll in the county (${v.spending || "OLDCC"}). Contracts follow the place of performance, not where bases are.` }),
-    F4("def_per_resident", "Defense $ per resident", "usd", { unit: "$ per resident", source: src.spending, group: "Military", description: `Defense spending ÷ residents, as published by OLDCC (${v.spending || "OLDCC"}).` }),
-    F4("def_pct_gdp", "Defense share of GDP", "pct", { unit: "of county GDP", source: src.spending, group: "Military", description: `Defense spending ÷ county GDP, as published by OLDCC (${v.spending || "OLDCC"}).` }),
-    F4("installations", "Installations", "int", { unit: "MIRTA sites", source: "mirta", group: "Military", description: `Active, semi-active and caretaker DoD installations in the county (${v.installations || "MIRTA"}), by the county MIRTA files them under. Sizes are not comparable: a site can be an office or a training range.` }),
+    F4("installations", "Military sites", "int", { unit: "sites", source: "osm_military", group: "Military", description: `${what} Sizes are not comparable: a site can be a depot or a training ground.` }),
+    F4("mil_area_km2", "Military land", "float", { unit: "km² mapped", source: "osm_military", group: "Military", description: `Area of the mapped military land of the county's sites (union of their outlines; a site straddling a county line counts where most of it lies). ${what}` }),
   ]);
   for (const r of states.rows) {
     const s = mil.states?.[r.key];
-    const p = s?.personnel, sp = s?.spending;
-    Object.assign(r.v, {
-      mil_active: p?.active?.total ?? null, mil_guard_reserve: p?.guard_reserve?.total ?? null, mil_civilian: p?.civilian?.total ?? null,
-      def_spending: sp?.total ?? null, def_per_resident: sp?.per_resident ?? null, def_pct_gdp: sp?.pct_gdp ?? null,
-      installations: s ? byState.get(r.key) || 0 : null,
-    });
+    Object.assign(r.v, { installations: s ? s.installations : null, mil_area_km2: s ? s.area_km2 : null });
   }
   metros.addFields([
-    F4("encampment", "Garrison", "text", { source: "mirta", group: "Military", description: `Fortress or garrison when the town passes the Encampment rule; blank otherwise. ${mil.rules?.encampment || mil.rule || ""}` }),
-    F4("installations", "Installations", "int", { unit: "MIRTA sites", source: "mirta", group: "Military", description: `DoD installations (MIRTA) whose point lies in the town's member counties (${v.installations || "MIRTA"}). Sizes are not comparable.` }),
+    F4("encampment", "Encampment", "text", { source: "osm_military", group: "Military", description: `Fortress or Garrison when the town passes the Encampment rule; blank otherwise. ${mil.rules?.encampment || mil.rule || ""}` }),
+    F4("installations", "Military sites", "int", { unit: "sites", source: "osm_military", group: "Military", description: `${what} Sizes are not comparable.` }),
   ]);
   for (const r of metros.rows) {
     const c = mil.cities?.[r.key];
-    r.v.encampment = c ? (c.tier === "fortress" ? "Fortress" : "Garrison") + (c.naval ? " (naval)" : "") : null;
-    r.v.installations = byMetro.get(r.key) || 0;
+    r.v.encampment = c ? (c.tier === "fortress" ? "Fortress" : "Garrison") : null;
+    r.v.installations = byTown.get(r.key) || 0;
   }
 }
 
