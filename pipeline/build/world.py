@@ -14,7 +14,7 @@ from ..core.geo import HEX_REAL_KM, MAP_SCALE, MapProjection, Shape, ShapeIndex
 from ..core.hexgrid import SQRT3, HexGrid
 from ..core.store import load_interim, save_interim, write_web
 
-REQUIRES = ["hu_boundaries", "natural_earth", "etopo", "worldcover"]
+REQUIRES = ["hu_boundaries", "natural_earth", "etopo", "worldcover", "ksh_hnt", "wikidata_coords"]
 PRODUCES = ["_world", "world.json"]
 
 HEX_RADIUS_KM = 25.0  # map units; the real radius is HEX_REAL_KM (see core.geo MAP_SCALE)
@@ -95,6 +95,16 @@ PCT = {
     "wetland": (90, 95), "developed": (22, 23, 24),
 }
 NLCD_STEP_KM = 2.0
+
+
+RIVER_MAX_RANK = 11  # Natural Earth scalerank; Hungary's map is small enough for the minor rivers
+# Natural Earth names (German, Slovak, Romanian...) → Hungarian
+RIVER_HU = {
+    "Danube": "Duna", "Donau": "Duna", "Tisa": "Tisza", "Drau": "Dráva", "Mur": "Mura", "Raab": "Rába", "Sio": "Sió",
+    "Hornád": "Hernád", "Ipel": "Ipoly", "Slana": "Sajó", "Mures": "Maros", "Sebes Koros": "Sebes-Körös",
+    "Crisul Alb": "Fehér-Körös", "Soroksari Duna": "Ráckevei-Duna", "Ferenc Csatorna": "Ferenc-csatorna",
+    "Mosoni-Duna": "Mosoni-Duna", "Zagyva": "Zagyva", "Zala": "Zala",
+}
 
 
 def classify_relief(mean: float, std: float) -> int:
@@ -257,7 +267,17 @@ def build() -> None:
     nlcd = load_interim("worldcover")  # NLCD-coded raster in lon/lat (see sources/worldcover.py)
 
     states = sorted(bounds["states"], key=lambda s: s["fips"])
-    counties = sorted(bounds["counties"], key=lambda c: c["geoid"])
+    outlines = bounds["counties"]  # settlement outlines (unnamed; see sources/hu_boundaries.py)
+    fips_by_megye = {s["name"]: s["fips"] for s in states} | {"főváros": "01"}
+    pts = load_interim("wikidata_coords")["points"]
+    # "Counties" are the settlements, with Budapest's 23 districts in place of Budapest itself (13578).
+    counties = sorted(
+        ({"geoid": s["code"], "name": s["name"], "state_fips": fips_by_megye.get(s["megye"] or "Budapest"), "lonlat": pts[s["code"]]}
+         for s in load_interim("ksh_hnt")["settlements"] if s["code"] != "13578"),
+        key=lambda c: c["geoid"],
+    )
+    if missing := [c["name"] for c in counties if not c["state_fips"]]:
+        raise ValueError(f"settlements in an unknown county: {missing[:5]}")
 
     # Projection: fit Hungary with a margin.
     probe = MapProjection(0, 0, 0)
@@ -278,7 +298,30 @@ def build() -> None:
         return Shape([[proj(lon, lat) for lon, lat in r] for r in rings])
 
     state_idx = ShapeIndex([shape(s["rings"]) for s in states])
-    county_idx = ShapeIndex([shape(c["rings"]) for c in counties], cell_km=60)
+    outline_idx = ShapeIndex([shape(c["rings"]) for c in outlines], cell_km=60)
+    # Name each outline after the settlement points inside it. The OpenStreetMap-derived outlines are imperfect
+    # (some have no point, some several), so a sample point takes: the only settlement of its outline; else the
+    # nearest settlement among its outline's points; else (no outline, or an empty one) the nearest settlement.
+    spt = [proj(*c["lonlat"]) for c in counties]
+    in_outline: dict[int, list[int]] = {}
+    for k, (x, y) in enumerate(spt):
+        in_outline.setdefault(outline_idx.locate(x, y), []).append(k)
+    in_outline.pop(-1, None)
+
+    def nearest(x, y, pool):
+        return min(pool, key=lambda k: (spt[k][0] - x) ** 2 + (spt[k][1] - y) ** 2)
+
+    all_settlements = range(len(counties))
+
+    class _Settlements:
+        @staticmethod
+        def locate(x, y):
+            pool = in_outline.get(outline_idx.locate(x, y))
+            return pool[0] if pool and len(pool) == 1 else nearest(x, y, pool or all_settlements)
+
+    county_idx = _Settlements()
+    print(f"    {len(outlines)} outlines: {sum(len(v) == 1 for v in in_outline.values())} with one settlement, "
+          f"{sum(len(v) > 1 for v in in_outline.values())} with several, {len(outlines) - len(in_outline)} with none")
     foreign_idx = ShapeIndex([shape(c["rings"]) for c in ne["countries"]], cell_km=200)
     lake_idx = ShapeIndex([shape(l["rings"]) for l in ne["lakes"]])
 
@@ -479,8 +522,9 @@ def build() -> None:
 
     by_river: dict[tuple, list] = {}
     for r in ne["rivers"]:
-        if r["rank"] > 8:
+        if r["rank"] > RIVER_MAX_RANK:
             continue
+        r = {**r, "name": RIVER_HU.get(r["name"], r["name"]) or "", "rank": int(r["rank"])}
         line = [proj(lon, lat) for lon, lat in r["line"]]
         if (r.get("featurecla") or "").startswith("Lake Centerline"):
             parts = [run for p in clip_polyline(line, width, height) for run in land_runs(p, on_land)]

@@ -46,12 +46,15 @@ import { COVER } from "../../terrain.js";
 import { lodFor } from "./lod.js";
 import { rng } from "./sprites.js";
 
+/** Population thresholds below were tuned for US metros; Hungarian towns are about this many times smaller. */
+export const POP_SCALE = 1 / 15;
+
 /** Cities draw as a dot (on top of the terrain) rather than a full tile when hexes are small. */
 export const cityIsDot = (city, Rpx) =>
-  Rpx < 9 || (Rpx < 18 && city.population < 2.5e5) || (Rpx < 26 && city.population < 1e5);
+  Rpx < 9 || (Rpx < 18 && city.population < 2.5e5 * POP_SCALE) || (Rpx < 26 && city.population < 1e5 * POP_SCALE);
 
 // --- metro spill ----------------------------------------------------------------------------------------------
-const SPILL_MIN_POP = 1.5e6;
+const SPILL_MIN_POP = 1.5e6 * POP_SCALE;
 const spills = new WeakMap(); // world → Map(cell → pseudo-city)
 /** Neighbour hexes of big metros drawn as smaller city tiles: 1 for 1.5M+, 2 for 5M+, the most developed urban ones. */
 export function metroSpill(w) {
@@ -68,9 +71,9 @@ export function metroSpill(w) {
       cand.push([j, dev ? dev[j] || 0 : 50]);
     }
     cand.sort((a, b) => b[1] - a[1]);
-    const n = city.population >= 5e6 ? 2 : 1;
+    const n = city.population >= 5e6 * POP_SCALE ? 2 : 1;
     cand.slice(0, n).forEach(([j], k) => {
-      out.set(j, { id: `spill-${j}`, name: city.name, capital: false, of: city, population: (city.population >= 5e6 ? 9e5 : 5e5) / (k + 1) });
+      out.set(j, { id: `spill-${j}`, name: city.name, capital: false, of: city, population: ((city.population >= 5e6 * POP_SCALE ? 9e5 : 5e5) * POP_SCALE) / (k + 1) });
     });
   }
   spills.set(w, out);
@@ -78,7 +81,7 @@ export function metroSpill(w) {
 }
 
 /** Zoomed far out only the big cities show at all. */
-export const cityTileVisible = (city, Rpx) => !(Rpx < 9 && city.population < (Rpx < 6 ? 1e6 : 2.5e5));
+export const cityTileVisible = (city, Rpx) => !(Rpx < 9 && city.population < (Rpx < 6 ? 1e6 : 2.5e5) * POP_SCALE);
 
 // --- size classes --------------------------------------------------------------------------------------------------
 //   extent   how far (hex apothem = 1) the paved pad reaches
@@ -101,7 +104,7 @@ const LOT_MIN_PX = 5.5;
 
 export function cityClass(population) {
   let c = CITY_CLASSES[0];
-  for (const k of CITY_CLASSES) if (population >= k.min) c = k;
+  for (const k of CITY_CLASSES) if (population >= k.min * POP_SCALE) c = k;
   return c;
 }
 
@@ -1599,7 +1602,7 @@ export function drawCityTile(ctx, city, x, y, R, opts = {}) {
 /** The marker used for a city at small zoom: a neutral cream-and-bronze disc on a dark rim (so dots never read as
  *  state-coloured confetti or as resources), ringed for big cities; a gold star for the capital. */
 export function drawCityDot(ctx, x, y, R, { Rpx, s, capital = false, population = 0 }) {
-  const big = population >= 1.5e6;
+  const big = population >= 1.5e6 * POP_SCALE;
   const r = Math.max((big ? 2.8 : 2.1) / s, R * (Rpx < 9 ? (big ? 0.34 : 0.27) : 0.19));
   ctx.beginPath();
   ctx.arc(x + 0.6 / s, y + 0.9 / s, r * 1.1, 0, Math.PI * 2);

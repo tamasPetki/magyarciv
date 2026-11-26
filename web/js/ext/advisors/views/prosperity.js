@@ -16,13 +16,13 @@ export function mount(ctx) {
   const { states, metros, counties } = data.levels;
 
   el.insertAdjacentHTML("beforeend", tiles([
-    { label: "Median income", value: dollars(n.median_income), sub: "per household" },
+    { label: "Median income", value: dollars(n.median_income), sub: "per resident, a year" },
     { label: "Median home", value: money(n.home_value), sub: `${(n.home_value / n.median_income).toFixed(1)}× income` },
     { label: "Unemployment", value: pct(n.unemployment), sub: data.vintage },
   ]));
 
   // --- income vs home value -------------------------------------------------------------------------------------
-  const aBody = section(el, { title: "What a home costs", note: "Median home value against median household income. The dashed lines mark 3, 5 and 8 years of income: above them, homes are harder to afford. Drag a rectangle to select places; hover the map to find one here." });
+  const aBody = section(el, { title: "What a home costs", note: "Median home value against taxable income per resident. The dashed lines mark 3, 5 and 8 years of income: above them, homes are harder to afford. Drag a rectangle to select places; hover the map to find one here." });
   const aCtl = document.createElement("div");
   aCtl.className = "adv-row";
   aBody.appendChild(aCtl);
@@ -39,7 +39,7 @@ export function mount(ctx) {
   const ratioOf = (r) => (fin(r.v.home_value) && fin(inc(r)) && inc(r) > 0 ? r.v.home_value / inc(r) : null);
   const scatter = createScatter(aBody, {
     height: 310, points: [],
-    x: { label: "Median household income", fmt: money, log: true },
+    x: { label: "Taxable income per resident", fmt: money, log: true },
     y: { label: "Median home value", fmt: money, log: true },
     size: { label: "Population", fmt: count3, max: 14, min: 1.4 },
     refLines: [{ k: 3, label: "3×" }, { k: 5, label: "5×" }, { k: 8, label: "8×" }],
@@ -122,7 +122,7 @@ export function mount(ctx) {
   }
 
   // --- rent -----------------------------------------------------------------------------------------------------
-  const rBody = section(el, { title: "Rent burden by metro", note: `Median rent × 12 ÷ median household income, for metros of ${count3(METRO_MIN)}+ people. A ratio of two medians: renters usually earn less than the median household, so their real burden is higher.` });
+  const rBody = section(el, { title: "Rent burden by metro", note: `Median rent × 12 ÷ taxable income per resident, for metros of ${count3(METRO_MIN)}+ people. A ratio of two medians: renters usually earn less than the median household, so their real burden is higher.` });
   const rentRows = (list) => list.map((x) => ({ key: x.r.key, label: x.r.name, sub: `${dollars(x.r.v.median_rent)}/mo`, value: x.v, text: pct(x.v), row: x.r }));
   const rOpts = { onHover: (r) => link.hover(r ? rowsHighlight(metros, [r.row]) : null), onClick: (r) => metros.focus(r.row) };
   const hi = topBy(metros.rows, (r) => r.v.rent_burden, { n: 10, min: METRO_MIN });

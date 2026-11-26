@@ -24,14 +24,15 @@ export function initPedia(data) {
   const pages = {
     "About this map": () => `
       ${h2("pedia", "📖", "About this map")}
-      <p>This is the real United States, drawn like a strategy game. Nothing is invented: every tile, city and
+      <p>This is the real Hungary, drawn like a strategy game. Nothing is invented: every tile, city and
       number comes from public data, listed under <i>Sources</i>.</p>
       <h4>How it's built</h4>
-      <p>The lower 48 states are projected (Albers equal-area) and cut into ${data.world.grid.cols}×${data.world.grid.rows}
-      hexes, each ${data.world.grid.radius * 2} km corner to corner. Each hex belongs to the state and county under its centre.
-      Terrain comes from elevation samples inside each hex.</p>
-      <p><b>Cities</b> are the metropolitan and micropolitan areas published in the ACS 1-year estimates (the Census Bureau
-      includes areas of roughly 65,000+ people, so a few now fall slightly below that), placed at their principal city. Their numbers cover the whole metro area, not just the city proper.</p>
+      <p>Hungary is projected (Albers equal-area) and cut into ${data.world.grid.cols}×${data.world.grid.rows}
+      hexes, each ${(data.world.projection?.hex_km ?? data.world.grid.radius) * 2} km corner to corner. Each hex belongs to the county and settlement under its centre.
+      Terrain comes from elevation samples and ESA WorldCover land cover inside each hex.</p>
+      <p><b>Cities</b> are all ${data.cities.length} settlements with town status or higher (Budapest, the cities with county rights and the towns), placed at their
+      Wikidata coordinate. Their numbers cover the settlement itself (Budapest: all 23 districts).</p>
+      <p>Built on <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> by Andrej Karpathy (MIT licence), with Hungarian data from KSH, Wikidata, ESA, NOAA, Natural Earth and OpenStreetMap.</p>
       <h4>Controls</h4>
       <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a city or a state to open it ·
       / or ⌘K to search · L to cycle lenses · R to show or hide resources · ? for all shortcuts · Esc to close.</p>
@@ -40,8 +41,8 @@ export function initPedia(data) {
     Yields: () => `
       ${h2("y-production", "⚙️", "Yields")}
       <p>Civilization's yields mapped onto real measures. Job-based yields count <i>residents</i> employed in an industry
-      (where workers live, not where they work). <b>Gold is GDP</b>: output per year, counted where the work is done.</p>
-      <table>${data.nation.yields.map((y) => `<tr><td class="ic" style="color:${esc(y.color)}">${glyph(y, 26)}</td><td><b style="color:${esc(y.color)}">${esc(y.label)}${y.key === "gold" ? " (GDP)" : ""}</b><br>${esc(y.description)}</td></tr>`).join("")}</table>
+      (where workers live, not where they work). <b>Gold is taxable income</b>: the personal income tax base per year, counted where people live.</p>
+      <table>${data.nation.yields.map((y) => `<tr><td class="ic" style="color:${esc(y.color)}">${glyph(y, 26)}</td><td><b style="color:${esc(y.color)}">${esc(y.label)}${y.key === "gold" ? " (taxable income)" : ""}</b><br>${esc(y.description)}</td></tr>`).join("")}</table>
       <h4>Amenities &amp; housing</h4>
       <p>Unemployment = unemployed ÷ civilian labour force (B23025). Rent ÷ income = median gross rent × 12 ÷ median household
       income: a rough affordability signal, not a household-level burden rate.</p>`,

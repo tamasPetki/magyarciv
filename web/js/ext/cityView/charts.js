@@ -60,7 +60,7 @@ export function meter(v, us, max, better = null) {
     u != null ? `<b class="us" style="left:${(u * 100).toFixed(1)}%" title="U.S."></b>` : ""}</div>`;
 }
 
-/** A thin horizontal bar (0..1) in a colour; optional tick (0..1) for a reference such as the U.S. share. */
+/** A thin horizontal bar (0..1) in a colour; optional tick (0..1) for a reference such as the national share. */
 export function bar(frac, color, tick = null) {
   const f = Math.max(0, Math.min(1, frac || 0));
   return `<div class="cv-bar"><i style="width:${(f * 100).toFixed(1)}%;background:${color}"></i>${

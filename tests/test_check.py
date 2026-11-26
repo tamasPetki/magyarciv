@@ -177,7 +177,7 @@ class CheckTest(unittest.TestCase):
             "capital not a bool": lambda w: w["cities.json"][1].__setitem__("capital", 0),
             "river rank not int": lambda w: w["world.json"]["rivers"][0].__setitem__("rank", "x"),
             "pct on non-US cell": lambda w: w["world.json"]["pct"]["forest"].__setitem__(5, 30),
-            "growth over 25%": lambda w: w["cities.json"][0].__setitem__("growth", 0.4),
+            "growth over 60%": lambda w: w["cities.json"][0].__setitem__("growth", 0.7),
             "growth as percent": lambda w: w["states.json"][0].__setitem__("growth", 3.1),
             "growth_years reversed": lambda w: w["cities.json"][0].__setitem__("growth_years", [2025, 2021]),
             "growth without years": lambda w: w["nation.json"]["nation"].__setitem__("growth_years", None),
@@ -230,14 +230,6 @@ class CheckTest(unittest.TestCase):
             mutate(web)
             with self.subTest(label):
                 self.assertTrue(self.run_check(web, interim).failed, label)
-
-    def test_published_zero_is_a_note(self):
-        web, interim = dataset()
-        web["cities.json"][0]["yields"] = {**YIELDS, "food": 0}
-        interim["acs_1yr"] = {"data": {"cbsa": {"10000": {"C24030_004": 0.0, "C24030_031": 0.0}}}}
-        rep = self.run_check(web, interim)
-        self.assertEqual(self.levels(rep, "WARN"), [])
-        self.assertTrue(any("published as 0" in m for m in self.levels(rep, "NOTE")))
 
     def test_null_growth_is_fine(self):
         web, interim = dataset()

@@ -77,7 +77,7 @@ export function mount(ctx) {
   }
 
   // --- degrees vs income ----------------------------------------------------------------------------------------
-  const dBody = section(el, { title: "Degrees and income", note: "Share of adults with a bachelor's degree or more against median household income; colour = broadband. Drag to select; hover the map to find a place." });
+  const dBody = section(el, { title: "Degrees and income", note: "Share of adults with a bachelor's degree or more against taxable income per resident; colour = broadband. Drag to select; hover the map to find a place." });
   const dCtl = document.createElement("div");
   dCtl.className = "adv-row";
   dBody.appendChild(dCtl);
@@ -90,7 +90,7 @@ export function mount(ctx) {
   const scatter = createScatter(dBody, {
     height: 300, points: [],
     x: { label: "Adults with a degree", fmt: (v) => fmtShort("pct", v) },
-    y: { label: "Median household income", fmt: money, log: true },
+    y: { label: "Taxable income per resident", fmt: money, log: true },
     size: { label: "Population", fmt: count3, max: 14, min: 1.4 },
     color: (c) => bbColor(c), colorLabel: "Broadband", colorFmt: (v) => pct(v),
     onHover: (p) => link.hover(p ? rowsHighlight(lv(), [p.row]) : null),

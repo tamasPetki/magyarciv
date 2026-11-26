@@ -8,8 +8,9 @@ export function compact(n) {
   return String(Math.round(n));
 }
 
-export const money = (n) => (n == null ? "–" : "$" + compact(n));
-export const dollars = (n) => (n == null ? "–" : "$" + Math.round(n).toLocaleString("en-US"));
+// Money is Hungarian forints (the "usd" unit key is kept from upstream).
+export const money = (n) => (n == null ? "–" : compact(n) + " Ft");
+export const dollars = (n) => (n == null ? "–" : Math.round(n).toLocaleString("en-US") + " Ft");
 export const int = (n) => (n == null ? "–" : Math.round(n).toLocaleString("en-US"));
 export const pct = (x, d = 1) => (x == null ? "–" : (x * 100).toFixed(d) + "%");
 

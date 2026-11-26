@@ -140,7 +140,7 @@ export function buildModel(app, city) {
 
   // Per-hex tile yields.
   const density = lenses?.lenses?.find((l) => l.id === "density");
-  const area = HEX_AREA(grid.R);
+  const area = HEX_AREA(grid.R) / (w.raw.projection?.scale || 1) ** 2; // real km² (map units are scaled)
   const tiles = footprint.map((cell) => {
     const d = density?.values?.[cell];
     return {
