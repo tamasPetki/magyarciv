@@ -117,7 +117,7 @@ export async function mount(ctx) {
   // --- faith ----------------------------------------------------------------------------------------------------
   let faithStates = null;
   if (counties && lensTrad) {
-    const fBody = section(el, { title: "Faith", kicker: "2020 U.S. Religion Census" });
+    const fBody = section(el, { title: "Faith", kicker: "Census 2022" });
     fBody.insertAdjacentHTML("beforeend", `<p class="adv-callout adv-caveat">${esc(lensTrad.note || lensFaith?.note || "")}</p>`);
     const cats = lensTrad.categories || [];
     const catByName = new Map(cats.map((c) => [c.name, c]));

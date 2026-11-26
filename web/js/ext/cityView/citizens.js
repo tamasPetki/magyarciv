@@ -55,8 +55,8 @@ const PHRASE = {
   },
   nativity: {
     born_in_state: ["was born in the state they live in", "were born in the state they live in"],
-    other_state: ["was born in another U.S. state", "were born in another U.S. state"],
-    native_abroad: ["was born a U.S. citizen abroad or in a U.S. territory", "were born U.S. citizens abroad or in U.S. territories"],
+    other_state: ["was born in another HU state", "were born in another HU state"],
+    native_abroad: ["was born a HU citizen abroad or in a HU territory", "were born HU citizens abroad or in HU territories"],
     foreign_born: ["was born in another country", "were born in another country"],
   },
 };
@@ -68,7 +68,7 @@ const SHORT = {
   age: { child: "Under 18", young: "18–34", midlife: "35–64", elder: "65+" },
   commute: { drove_alone: "Drive alone", carpool: "Carpool", transit: "Transit", walk: "Walk", other: "Bike & other", home: "From home" },
   education: { less_than_hs: "No diploma", high_school: "High school", some_college: "Some college", bachelors: "Bachelor's", graduate: "Graduate" },
-  nativity: { born_in_state: "This state", other_state: "Other state", native_abroad: "U.S. citizen abroad", foreign_born: "Other country" },
+  nativity: { born_in_state: "This state", other_state: "Other state", native_abroad: "HU citizen abroad", foreign_born: "Other country" },
 };
 
 /** Largest-remainder rounding of counts into n figures (the pipeline's method, for rows without figures). */
@@ -175,7 +175,7 @@ export function citizensHtml(m, data) {
       return `<span class="cv-cz-k${figs[k] ? "" : " zero"}" data-k="${esc(k)}" title="${esc(label[rd.id]?.[k] || k)}: ${sh != null ? pct(sh, 1) : "–"}${us != null ? ` (US ${pct(us, 1)})` : ""}${figs[k] ? "" : ". Rounds to no figure."}"><i style="background:${esc(CATEGORY_COLOR[rd.id]?.[k] || "#888")}"></i>${esc(SHORT[rd.id]?.[k] || k)} <small>${sh != null ? pct(sh, 0) : "–"}</small>${chev}</span>`;
     }).join("");
     // U.S. comparison bar (shares), aligned with the figures' order.
-    const usBar = nat[rd.id]?.shares ? `<div class="cv-cz-us" title="U.S. mix, same order"><span>US</span><div>${keys.map((k) => {
+    const usBar = nat[rd.id]?.shares ? `<div class="cv-cz-us" title="National mix, same order"><span>HU</span><div>${keys.map((k) => {
       const s = nat[rd.id].shares[k] || 0;
       return s > 0 ? `<i style="flex:${s};background:${esc(CATEGORY_COLOR[rd.id]?.[k] || "#888")}" title="${esc(SHORT[rd.id]?.[k] || k)}: ${pct(s, 1)} nationally"></i>` : "";
     }).join("")}</div></div>` : "";

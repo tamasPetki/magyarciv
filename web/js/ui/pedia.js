@@ -51,8 +51,7 @@ export function initPedia(data) {
       <p>Click any land hex without a city to open its state. A state's numbers are the state totals and medians from the
       same tables as the cities (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; GDP from ${esc(data.nation.gdp_vintage)}` : ""}),
       not the sum of its cities, so rural areas count too.</p>
-      <p><b>Ranks</b> ("#3 of 49") compare the 48 contiguous states and the District of Columbia; 1 is the largest. Alaska,
-      Hawaii and the territories are not mapped yet, so they are not ranked.</p>
+      <p><b>Ranks</b> compare the 19 counties and Budapest (or all 348 towns); 1 is the largest.</p>
       <p>Metro areas that cross state lines (New York–Newark, Kansas City, Philadelphia…) are listed under every state they
       touch, with their whole-metro numbers.</p>
       ${data.states ? "" : `<p class="muted">This data build has no states.json, so state panels show names and cities only.</p>`}`,
