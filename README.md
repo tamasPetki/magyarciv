@@ -1,9 +1,13 @@
 # magyarciv: Hungary as a strategy game, built from real data
 
-*Magyarország stratégiai játéktérképként, valódi nyilvános adatokból: 3 km-es hatszögek, 348 város hozamokkal,
-16 adatnézet (lencse), mind KSH-, ESA-, NOAA- és Wikidata-forrásból.*
-
 ![Hungary drawn as a 4X strategy map: hex terrain, county borders and city banners](web/og-image.png)
+
+**Live:** [magyarciv.vercel.app](https://magyarciv.vercel.app) · **Languages:** [English](#english) · [Magyar](#magyarul)
+
+---
+
+<a id="english"></a>
+# English
 
 A fork of **[usaciv](https://karpathy.ai/usaciv/) by Andrej Karpathy** (MIT), which draws the United States this
 way. The renderer and app are his; this fork swaps the data pipeline for Hungarian public data.
@@ -11,14 +15,12 @@ way. The renderer and app are his; this fork swaps the data pipeline for Hungari
 ## Just for fun
 
 This is a hobby project made for fun: a playful way to browse public statistics, not a game, not an analysis and not
-an official publication. *Csak szórakozásból készült, semmi komoly.*
+an official publication.
 
-**Disclaimer / Felelősségkizárás.** Provided "as is", without warranty of any kind (see the MIT licence). The author
-accepts no responsibility or liability for the content, its accuracy or completeness, or any use of it. Every
-number comes from the published public sources listed below; where a figure is not published, the map leaves it
-empty instead of estimating it. For decisions, use the original sources (KSH etc.). *A szerző semmilyen felelősséget
-nem vállal a tartalomért, annak pontosságáért vagy bármilyen felhasználásáért. Minden adat a lent felsorolt nyilvános
-forrásokból származik.*
+**Disclaimer.** Provided "as is", without warranty of any kind (see the MIT licence). The author accepts no
+responsibility or liability for the content, its accuracy or completeness, or any use of it. Every number comes from
+the published public sources listed below; where a figure is not published, the map leaves it empty instead of
+estimating it. For decisions, use the original sources (KSH etc.).
 
 ## What's in it
 
@@ -66,7 +68,7 @@ forrásokból származik.*
 | ETOPO1 | NOAA NCEI | public domain | relief |
 | WorldCover 2021 v200 | ESA | CC BY 4.0 | land cover |
 
-Forrás: KSH. The in-app Almanac lists every file with its URL, checksum and date.
+Source: KSH (Forrás: KSH). The in-app Almanac lists every file with its URL, checksum and date.
 
 ## Quick start
 
@@ -150,3 +152,79 @@ uv run python -m unittest discover -s tests           # tests
 ## Credits and licence
 
 Code: MIT (see [LICENSE](LICENSE)), © 2026 Andrej Karpathy for usaciv; Hungarian data pipeline added in this fork. The licence covers the code, not the data: KSH data is CC BY 4.0 (Forrás: KSH), ESA WorldCover CC BY 4.0, OpenStreetMap outlines ODbL, Wikidata CC0, Natural Earth and NOAA public domain.
+
+
+---
+
+<a id="magyarul"></a>
+# Magyarul
+
+**Magyarország stratégiai játéktérképként, valódi nyilvános adatokból.** Andrej Karpathy
+[usaciv](https://karpathy.ai/usaciv/) projektjének (MIT licenc) magyar változata: a térképet és az alkalmazást ő írta,
+ez a fork az adatfeldolgozást cseréli magyar nyilvános adatokra.
+
+## Csak szórakozásból
+
+Hobbiprojekt, szórakozásból készült: játékos módja a nyilvános statisztikák böngészésének. Nem játék, nem elemzés és
+nem hivatalos kiadvány. Semmi komoly.
+
+**Felelősségkizárás.** A projekt „ahogy van” alapon, mindenféle garancia nélkül érhető el (lásd az MIT licencet). A
+szerző semmilyen felelősséget nem vállal a tartalomért, annak pontosságáért vagy teljességéért, sem bármilyen
+felhasználásáért. Minden szám a lent felsorolt, közzétett nyilvános forrásokból származik; ahol egy adatot nem tettek
+közzé, a térkép üresen hagyja, nem becsüli meg. Döntésekhez az eredeti forrásokat (KSH stb.) használd.
+
+## Mi van benne
+
+- **A térkép.** 3953 darab 3 km sugarú hatszög Magyarország felett: domborzat (NOAA ETOPO1), felszínborítás (ESA
+  WorldCover 2021), megyehatárok, a Balaton, a Duna, a Tisza és mellékfolyóik.
+- **Városok.** Mind a 348 városi vagy magasabb jogállású település, a Wikidata-koordinátájukon. A városnézet a
+  2001–2022-es népességet, a foglalkoztatást, a munkanélküliséget és az adóköteles jövedelmet mutatja.
+- **Hozamok**, a stratégiai játékok értelmében:
+
+| Hozam | Valós mutató | Forrás |
+|---|---|---|
+| Arany | a teljes adóköteles jövedelem (egy lakosra jutó SZJA-alap × lakosok), 2024 | KSH TIMEA |
+| Élelem | mezőgazdasági standard termelési érték (euró), 2020-as agrárcenzus | KSH TIMEA |
+| Termelés | működő ipari és építőipari vállalkozások, 2024 | KSH TIMEA |
+| Tudomány | működő szakmai, tudományos és műszaki vállalkozások, 2024 | KSH TIMEA |
+| Kultúra | múzeum- és színházlátogatások, 2024 | KSH TIMEA |
+
+- **16 lencse** (térképszínezés): népsűrűség, népességváltozás 2011–2022, 65 év felettiek, adóköteles jövedelem,
+  átlagkereset, munkanélküliség, vállalkozások, személyautók, diplomások, digitális jártasság, vallási hovatartozás,
+  legnagyobb felekezet, szőlőterület, erdő, szántó, beépített terület.
+
+### Hogyan olvasd a térképet
+
+- A 2022-es népszámlálás az ágazati foglalkoztatást és a foglalkozásokat csak megye × településtípus bontásban közli
+  (Budapest, megyei jogú városok, egyéb városok, községek). Egy város csak akkor mutatja ezeket, ha egyedül van a
+  csoportjában (Budapest és a legtöbb megyei jogú város); a többi üresen hagyja, nem veszi át a megye arányait.
+- A vállalkozásszám a KSH közzétett ezer lakosra jutó értéke × a közzétett ágazati arány × lakosok.
+- Települési GDP-t Magyarországon nem közölnek. Az „Arany” a lakóhely szerinti adóköteles jövedelem; a megyei és
+  országos GDP (KSH STADAT) a megyei és az országos paneleken látható.
+- A településhatárok az OpenStreetMapből (geoBoundaries) jönnek, nem tökéletesek: minden hatszög-mintapont ahhoz a
+  településhez tartozik, amelynek KSH-pontja a határvonalán belül van, különben a legközelebbihez.
+- A hiányzó adat hiányzó marad (üres), sosem nulla.
+
+## Adatforrások
+
+A forrástáblázat az angol részben van (fent); minden KSH-adat CC BY 4.0, „Forrás: KSH”. Az alkalmazáson belüli
+Almanach minden fájlt felsorol URL-lel, ellenőrzőösszeggel és letöltési dátummal.
+
+## Indítás
+
+Kell hozzá az [uv](https://docs.astral.sh/uv/) (ez letölti a Python 3.11+ verziót). A kész adatok a `web/data/`
+mappában vannak.
+
+```bash
+uv run python -m pipeline serve        # http://127.0.0.1:8765
+uv run python -m pipeline all          # újraletöltés (gyorsítótárból) → feldolgozás → építés → ellenőrzés
+uv run python -m pipeline package      # → magyarciv.zip / dist/magyarciv: a feltölthető statikus oldal
+```
+
+A működés részletes leírása (adatfeldolgozó lánc, parancsok, új adatforrás hozzáadása) az angol részben található.
+
+## Licenc
+
+A kód MIT licencű (lásd [LICENSE](LICENSE)), © 2026 Andrej Karpathy (usaciv); a magyar adatfeldolgozást ez a fork
+tette hozzá. A licenc a kódra vonatkozik, az adatokra nem: a KSH-adatok CC BY 4.0 (Forrás: KSH), az ESA WorldCover
+CC BY 4.0, az OpenStreetMap-határok ODbL, a Wikidata CC0, a Natural Earth és a NOAA közkincs.
