@@ -18,18 +18,19 @@ export function yieldGrid(nation, yields, ranks = null, rankOf = 0) {
     .map((y) => {
       const v = yields?.[y.key];
       const r = ranks?.[y.key];
-      const label = y.key === "gold" ? "GDP" : y.label;
-      return `<div class="yield-tile" title="${esc(y.label)}${y.key === "gold" ? " (GDP)" : ""}: ${esc(y.description || "")}">
+      const label = y.label;
+      return `<div class="yield-tile" title="${esc(y.label)}: ${esc(y.description || "")}">
         <div class="ico" style="color:${esc(y.color)}">${glyph(y, 20)}</div>
         <div class="val" style="color:${esc(y.color)}">${yieldValue(y, v)}</div>
         <div class="lbl">${esc(label)}</div>
-        ${r ? `<div class="rank" title="Rank among the ${rankOf} mapped states (1 = largest)">#${r} of ${rankOf}</div>` : ""}</div>`;
+        ${r ? `<div class="rank" title="Rank among the ${rankOf} counties (1 = largest)">#${r} of ${rankOf}</div>` : ""}</div>`;
     })
     .join("");
 }
 
 // One "value ▲ US value" row. higherIsGood: true / false / null (neutral).
 export function statRow(ic, fallback, label, v, nv, fmt, higherIsGood) {
+  if (v == null) return ""; // no published figure: no row
   let cmp = "";
   if (v != null && nv != null && nv !== 0) {
     const ratio = v / nv;

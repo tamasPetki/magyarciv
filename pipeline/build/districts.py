@@ -1,0 +1,130 @@
+"""Districts (districts.json): each town's real specialisation as strategy-game districts.
+
+Hungary publishes no settlement-level jobs by industry, but KSH publishes, for every settlement, the number of active
+enterprises per 1,000 residents and their split by sector (TIMEA TYWP001, TYWP007–TYWP011, 2024). A district appears
+when the town's share of enterprises in that sector is at least MIN_LQ × the national share and it has at least
+MIN_COUNT such enterprises. The Theater square uses museum and theatre visits per resident instead; the Government
+plaza marks the county seats and the capital (a legal status, not a statistic).
+"""
+
+from __future__ import annotations
+
+import json
+
+from ..core.paths import WEB_DATA
+from ..core.store import load_interim, write_web
+from .hu_economy import load_economy
+
+REQUIRES = ["ksh_timea", "ksh_hnt", "ksh_census", "cities.json"]
+PRODUCES = ["districts.json"]
+
+MIN_LQ, MIN_COUNT, MAX_PER_CITY = 1.25, 20, 5
+CULTURE_MIN_LQ, CULTURE_MIN_VISITS = 2.0, 20000
+
+# id, name, colour, icon, TIMEA share codes, badge label, description
+SECTORS = [
+    ("industrial_zone", "Industrial zone", "#c0603a", "i-manufacturing", ("TYWP008",), "Factory town",
+     "Industrial enterprises (manufacturing, mining, energy, water)."),
+    ("campus", "Campus", "#4a7bd0", "y-science", ("TYWP011",), "Knowledge town",
+     "Professional, scientific and technical enterprises (engineering, research, law, consulting…)."),
+    ("commercial_hub", "Commercial hub", "#c9a23a", "i-finance", ("TYWP010",), "Market town",
+     "Trade enterprises (wholesale, retail, vehicle trade and repair)."),
+    ("farmstead", "Farmland", "#6c9a3a", "y-food", ("TYWP007",), "Farm town",
+     "Agricultural, forestry and fishing enterprises."),
+]
+CATALOG_EXTRA = [
+    {"id": "theater_square", "name": "Theater square", "color": "#b07ce0", "icon": "i-arts", "unit": "visits",
+     "badge": {"id": "cultural", "label": "Culture town"},
+     "description": "Museum and theatre visits (KSH TIMEA TYWL008 + TYWL009, 2024).", "caveat": None},
+    {"id": "government_plaza", "name": "Government plaza", "color": "#7a8aa8", "icon": "i-public_admin", "unit": "",
+     "badge": {"id": "governmental", "label": "Capital city"},
+     "description": "Seat of a county government (megyeszékhely) or the national capital.", "caveat": None},
+]
+RULE_TEXT = (f"A district appears when the town's share of active enterprises in its sector is at least {MIN_LQ}× the "
+             f"national share and the town has at least {MIN_COUNT} such enterprises (KSH TIMEA, 2024). The Theater "
+             f"square needs museum and theatre visits per resident at least {CULTURE_MIN_LQ}× the national rate and "
+             f"{CULTURE_MIN_VISITS:,} visits. County seats and the capital get a Government plaza. Districts are ranked "
+             "by how far they are above the national norm (value − value ÷ ratio); up to "
+             f"{MAX_PER_CITY}. The town's badge is its strongest district; Budapest is the Capital city. KSH counts "
+             "enterprises, not their size: one large factory (Audi in Győr, Mercedes in Kecskemét) counts as one "
+             "enterprise, so big-employer towns can look diversified. Wineries are manufacturing, so wine towns "
+             "can read as Factory towns.")
+
+
+def build() -> None:
+    rows = load_economy()["settlements"]
+    cities = json.loads((WEB_DATA / "cities.json").read_text("utf-8"))
+
+    def count(r, codes):
+        firms, pop = r["indicators"].get("TYWP001"), r["population"]
+        shares = [r["indicators"].get(c) for c in codes]
+        if firms is None or not pop or any(s is None for s in shares):
+            return None
+        return firms * pop / 1000 * sum(shares) / 100
+
+    def total(r):
+        firms, pop = r["indicators"].get("TYWP001"), r["population"]
+        return None if firms is None or not pop else firms * pop / 1000
+
+    # national shares from the sums over every settlement
+    nat_total = sum(t for r in rows.values() if (t := total(r)) is not None)
+    nat_share = {sid: sum(c for r in rows.values() if (c := count(r, codes)) is not None) / nat_total
+                 for sid, _n, _c, _i, codes, _b, _d in SECTORS}
+    nat_pop = sum(r["population"] or 0 for r in rows.values())
+    nat_culture = sum(r["yields"]["culture"] or 0 for r in rows.values()) / nat_pop
+
+    out = {}
+    for c in cities:
+        r = rows[c["id"]]
+        tot = total(r)
+        if tot is None:
+            out[c["id"]] = None
+            continue
+        ds = []
+        for sid, name, _col, _icon, codes, _badge, _desc in SECTORS:
+            n = count(r, codes)
+            if n is None:
+                continue
+            share = n / tot
+            lq = share / nat_share[sid]
+            if lq >= MIN_LQ and n >= MIN_COUNT:
+                ds.append({"id": sid, "lq": round(lq, 2), "emp": round(n), "share": round(share, 3),
+                           "strength": round(n - n / lq), "via": "broad"})
+        cult = r["yields"]["culture"]
+        if cult and r["population"]:
+            lq = cult / r["population"] / nat_culture
+            if lq >= CULTURE_MIN_LQ and cult >= CULTURE_MIN_VISITS:
+                ds.append({"id": "theater_square", "lq": round(lq, 2), "emp": round(cult), "share": None,
+                           "strength": round(cult - cult / lq), "via": "broad"})
+        ds.sort(key=lambda d: -d["lq"])
+        seat = "megyeszékhely" in r["status"] or c["capital"]
+        if seat:
+            ds.insert(0 if c["capital"] else len(ds), {"id": "government_plaza", "lq": None, "emp": None, "share": None,
+                                                       "strength": None, "via": "status",
+                                                       "reason": "Capital of Hungary" if c["capital"] else "County seat"})
+        ds = ds[:MAX_PER_CITY]
+        badge = None
+        if c["capital"]:
+            badge = {"id": "governmental", "label": "Capital city", "district": "government_plaza", "basis": "status",
+                     "text": "Seat of the national government"}
+        elif ranked := [d for d in ds if d["lq"] is not None]:
+            top = max(ranked, key=lambda d: d["lq"])
+            label = next((b for sid, _n, _c, _i, _codes, b, _d in SECTORS if sid == top["id"]), "Culture town")
+            what = "museum and theatre visits per resident" if top["id"] == "theater_square" else "share of enterprises"
+            badge = {"id": top["id"], "label": label, "district": top["id"], "basis": "ksh",
+                     "text": f"{top['lq']:.1f}× the national {what}"}
+        out[c["id"]] = {"emp": round(tot), "districts": ds, "badge": badge}
+
+    catalog = [{"id": sid, "name": name, "color": col, "icon": icon, "unit": "enterprises",
+                "badge": {"id": sid, "label": badge}, "description": desc, "caveat": None}
+               for sid, name, col, icon, _codes, badge, desc in SECTORS] + CATALOG_EXTRA
+    write_web("districts.json", {
+        "version": 1, "vintage": "KSH TIMEA 2024 (active enterprises by sector; museum and theatre visits)", "year": 2024,
+        "sources": ["ksh_timea", "ksh_hnt"], "unit": "enterprises",
+        "rule": {"min_lq": MIN_LQ, "min_count": MIN_COUNT, "max_per_city": MAX_PER_CITY, "text": RULE_TEXT},
+        "catalog": catalog,
+        "national": {"emp": round(nat_total), "shares": {k: round(v, 4) for k, v in nat_share.items()}},
+        "cities": out,
+    })
+    n = sum(1 for v in out.values() if v and v["districts"])
+    print(f"    {n} of {len(out)} towns with at least one district")

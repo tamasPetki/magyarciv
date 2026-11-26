@@ -67,7 +67,7 @@ function header(m) {
   <header class="cv-head" style="--sc:${col}">
     <div class="cv-ribbon" aria-hidden="true"></div>
     <button class="icon-btn cv-close" data-close aria-label="Close the City View (Esc)" title="Back to the map (Esc)">${icon("close", "✕", { size: 13 })}</button>
-    <div class="cv-kind">City View · ${c.metro === false ? "Micropolitan area" : "Metropolitan area"}</div>
+    <div class="cv-kind">City View · ${c.capital ? "Capital" : c.metro ? "City with county rights" : "Town"}</div>
     <div class="cv-title">
       <div class="cv-crest" aria-hidden="true"><span>${esc(popShort(c.population))}</span></div>
       <div class="cv-tt">
@@ -79,13 +79,12 @@ function header(m) {
     </div>
     <div class="cv-headline">
       <div class="cv-big"><span class="lbl">${icon("pop", "👥", { size: 13 })} Population</span><b>${int(c.population)}</b>${growth}</div>
-      <div class="cv-big"><span class="lbl">${icon("y-gold", "💰", { size: 13 })} GDP${c.gdp_year ? ` ${c.gdp_year}` : ""}</span><b>${money(c.gdp)}</b>${
-        perCap != null ? `<span class="cv-sub">${money(perCap)} per person</span>` : ""}</div>
+      <div class="cv-big"><span class="lbl">${icon("y-gold", "💰", { size: 13 })} Taxable income 2024</span><b>${money(c.yields?.gold)}</b>${
+        c.median_income != null ? `<span class="cv-sub">${money(c.median_income)} per resident</span>` : ""}</div>
     </div>
-    <div class="cv-ranks" aria-label="Ranks among ${cities.length} metro and micro areas">
+    <div class="cv-ranks" aria-label="Ranks among ${cities.length} towns">
       ${rankBadge(r.population, N("population"), "Population")}
-      ${rankBadge(r.gdp, N("gdp"), "GDP")}
-      ${rankBadge(r.gdp_per_capita, N("gdp_per_capita"), "GDP / person")}
+      ${rankBadge(r.gold, N("gold"), "Income")}
       ${rankBadge(r.growth, N("growth"), "Growth", r.growth != null ? `Growth: #${r.growth} of ${N("growth")} (1 = fastest growing)` : "")}
     </div>
   </header>
@@ -191,7 +190,7 @@ function economy(m) {
     const rk = r[y.key];
     return `<div class="cv-yield" style="--yc:${esc(y.color)}" title="${esc(y.label)}: ${esc(y.description || "")}">
       <div class="ico">${glyph(y, 20)}</div><div class="val">${yieldValue(y, v)}</div>
-      <div class="lbl">${esc(y.key === "gold" ? "GDP" : y.label)}</div>
+      <div class="lbl">${esc(y.label)}</div>
       ${rk != null ? `<div class="rk">#${rk} <small>of ${countOf(cities, y.key)}</small></div>` : ""}</div>`;
   }).join("");
   const gi = m.gdpInds;
@@ -213,12 +212,12 @@ function economy(m) {
   <section class="cv-sec" id="cv-economy" data-sec="economy" aria-labelledby="cv-h-economy">
     <h3 id="cv-h-economy">${icon("y-gold", "💰", { size: 15 })}Economy</h3>
     <div class="cv-gdp">
-      <div><span class="lbl">GDP${c.gdp_year ? ` (${c.gdp_year})` : ""}</span><b>${money(c.gdp)}</b>${r.gdp != null ? `<small>#${r.gdp} of ${countOf(cities, "gdp")}</small>` : ""}</div>
-      <div><span class="lbl">GDP per person</span><b>${money(perCap)}</b>${
-        usPerCap ? `<small class="${perCap >= usPerCap ? "good" : "bad"}">US ${money(usPerCap)}</small>` : ""}</div>
-      <div><span class="lbl">Share of HU GDP</span><b>${c.gdp != null && n.gdp ? pct(c.gdp / n.gdp, 2) : "–"}</b><small>${pct(c.population / n.population, 2)} of people</small></div>
+      <div><span class="lbl">Taxable income (2024)</span><b>${money(c.yields?.gold)}</b>${r.gold != null ? `<small>#${r.gold} of ${countOf(cities, "gold")}</small>` : ""}</div>
+      <div><span class="lbl">Per resident</span><b>${money(c.median_income)}</b>${
+        n.median_income ? `<small class="${c.median_income >= n.median_income ? "good" : "bad"}">HU ${money(n.median_income)}</small>` : ""}</div>
+      <div><span class="lbl">Share of HU income</span><b>${c.yields?.gold != null && n.yields?.gold ? pct(c.yields.gold / n.yields.gold, 2) : "–"}</b><small>${pct(c.population / n.population, 2)} of people</small></div>
     </div>
-    <h4 class="cv-h4">Yields <span class="muted">rank among metros</span></h4>
+    <h4 class="cv-h4">Yields <span class="muted">rank among towns</span></h4>
     <div class="cv-yields">${yields}</div>
     <h4 class="cv-h4">GDP by industry <span class="muted">tick = HU share</span></h4>
     ${gi.length ? `<div class="cv-inds">${gi.slice(0, 8).map(gdpRow).join("")}</div>

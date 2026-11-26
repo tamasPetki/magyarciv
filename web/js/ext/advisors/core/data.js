@@ -16,7 +16,7 @@ const COUNTY_LENS = {
   faith: "faith", faith_tradition: "faith_tradition", amenities: "amenities", disasters: "disasters", veterans_pct: "veterans",
 };
 // County measures we can roll up to states and metros as population-weighted means.
-const ROLLUP = ["density", "poverty", "median_age", "foreign_born", "bachelors", "broadband", "commute", "homeownership", "uninsured", "faith", "amenities"];
+const ROLLUP = ["density", "poverty", "age", "bachelors", "broadband", "faith", "enterprises", "cars", "wage", "vineyards"];
 // Rolled-up means that only approximate the area's true value (a median, a mean of rates or of an index).
 const APPROX = new Set(["median_age", "commute", "faith", "amenities"]);
 // County counts summed to states and metros, with their share recomputed from the implied denominators
